@@ -1,0 +1,748 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Photoelectric Effect Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Interactive photoelectric effect lab. Shine mercury lines on a metal plate, sweep the retarding voltage to measure the stopping potential, and build a Millikan plot to determine Planck's constant, the work function and the threshold wavelength. Choose sodium, potassium, silver, zinc, copper or an unknown metal. Also called Einstein photoelectric experiment or stopping potential lab.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Photoelectric bench: controls on the left, apparatus, I-V sweep, results and Millikan plot on the right; stacks on narrow screens. */
+:root {
+  --bg: #eef2f5; --panel: #ffffff; --fg: #14202b; --muted: #5b6b7a; --line: #d3dce5;
+  --accent: #1f5fa8; --on-accent: #ffffff; --beam: #d9730d; --ok: #1e7a4c; --bad: #b4372b;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+    --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+  --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+  color-scheme: dark;
+}
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+.wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.head { margin-bottom: 20px; }
+.kicker { margin: 0 0 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0 0 8px; font-size: clamp(26px, 5vw, 36px); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
+h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.lede { margin: 0; max-width: 62ch; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+.bench { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.instruments { display: grid; gap: 16px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ph h2 { margin-bottom: 10px; }
+.field { display: grid; gap: 6px; margin-bottom: 16px; }
+.lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); }
+output { font-family: var(--mono); font-size: 13px; color: var(--fg); }
+input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+.group-l { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
+.grid3 button { padding: 7px 4px; font-size: 12px; }
+.grid3 button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
+.mono { font-family: var(--mono); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+button {
+  font: inherit; font-size: 13px; padding: 9px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
+button:disabled { opacity: .5; cursor: default; }
+button:hover:not(:disabled) { filter: brightness(1.05); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+canvas { display: block; width: 100%; max-width: 100%; }
+.app { height: 200px; }
+.iv { height: 230px; }
+.mill { height: 230px; }
+.note { margin: 10px 0 0; color: var(--muted); font-size: 12px; text-wrap: pretty; }
+.msg { margin: 10px 0 0; color: var(--fg); font-size: 13px; text-wrap: pretty; min-height: 1.5em; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.stat span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.stat b { display: block; margin-top: 4px; font-family: var(--mono); font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 12px; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+th:first-child, td:first-child { text-align: left; }
+.explain { margin-top: 16px; }
+.explain p { max-width: 68ch; margin: 0 0 10px; color: var(--fg); text-wrap: pretty; }
+.explain code { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+.explain ul { margin: 0; padding-left: 18px; max-width: 68ch; }
+.explain li { margin-bottom: 6px; }
+.procedure { margin-top: 16px; }
+.steps { margin: 0; padding-left: 22px; max-width: 68ch; }
+.steps li { margin-bottom: 10px; padding-left: 4px; text-wrap: pretty; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main class="wrap">
+  <header class="head">
+    <p class="kicker">Quantum light</p>
+    <h1>Photoelectric Effect Lab</h1>
+    <p class="lede">Light above a threshold frequency knocks electrons off a metal, and the stopping voltage needed to halt them depends only on the light's frequency. Measure that voltage at several wavelengths, then fit a line to recover Planck's constant and the work function.</p>
+  </header>
+
+  <div class="bench">
+    <aside class="panel" aria-label="Experiment controls">
+      <h2>Target</h2>
+      <div class="group-l">Metal plate</div>
+      <div class="grid3" role="group" aria-label="Metal plate">
+        <button type="button" data-metal="na" aria-pressed="true">Sodium</button>
+        <button type="button" data-metal="k" aria-pressed="false">Potassium</button>
+        <button type="button" data-metal="ag" aria-pressed="false">Silver</button>
+        <button type="button" data-metal="zn" aria-pressed="false">Zinc</button>
+        <button type="button" data-metal="cu" aria-pressed="false">Copper</button>
+        <button type="button" data-metal="unk" aria-pressed="false">Unknown</button>
+      </div>
+
+      <h2 style="margin-top:4px">Light</h2>
+      <div class="group-l">Mercury lines, nm</div>
+      <div class="grid3" role="group" aria-label="Mercury lines">
+        <button type="button" data-lam="254" aria-pressed="false">254</button>
+        <button type="button" data-lam="365" aria-pressed="false">365</button>
+        <button type="button" data-lam="405" aria-pressed="false">405</button>
+        <button type="button" data-lam="436" aria-pressed="true">436</button>
+        <button type="button" data-lam="546" aria-pressed="false">546</button>
+        <button type="button" data-lam="578" aria-pressed="false">578</button>
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="lam">Wavelength, λ</label><output id="lamOut"></output></div>
+        <input type="range" id="lam" min="200" max="700" step="0.1" value="436">
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="inten">Intensity</label><output id="intenOut"></output></div>
+        <input type="range" id="inten" min="5" max="100" step="5" value="50">
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="noise">Ammeter noise</label><output id="noiseOut"></output></div>
+        <input type="range" id="noise" min="0" max="10" step="0.5" value="3">
+      </div>
+
+      <div class="field">
+        <div class="lbl"><label for="freq">Frequency, f</label><output id="freqOut"></output></div>
+        <input type="range" id="freq" min="4.28" max="15" step="0.001" value="6.876">
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="volt">Applied voltage (negative = retarding)</label><output id="voltOut"></output></div>
+        <input type="range" id="volt" min="-3" max="2" step="0.05" value="0">
+      </div>
+
+      <div class="row">
+        <button class="primary" id="run">Measure Vs</button>
+        <button id="clear">Clear data</button>
+      </div>
+      <div class="row">
+        <button id="reveal">Reveal work function</button>
+      </div>
+      <p class="note">Measure Vs sweeps the retarding voltage from +2 V to −3 V and fits the current's fall to zero. Each measurement adds a point to the Millikan plot. Changing the metal clears the data.</p>
+    </aside>
+
+    <section class="instruments">
+      <div class="panel">
+        <div class="ph">
+          <h2>Apparatus</h2>
+          <span class="note" style="margin:0" id="appNote">Photons strike the plate; electrons cross the gap</span>
+        </div>
+        <canvas id="app" class="app" role="img" aria-label="Schematic of a mercury lamp shining on a metal plate, with electrons travelling to an anode"></canvas>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <h2>Current against voltage</h2>
+          <span class="note" style="margin:0">Retarding region is V below zero</span>
+        </div>
+        <canvas id="iv" class="iv" role="img" aria-label="Photocurrent plotted against applied voltage, with the stopping voltage marked where the current reaches zero"></canvas>
+        <p class="msg" id="msg" role="status"></p>
+      </div>
+
+      <div class="panel">
+        <h2>Results</h2>
+        <div class="stats">
+          <div class="stat"><span>Metal</span><b id="rMetal">—</b></div>
+          <div class="stat"><span>Photon energy, E</span><b id="rE">—</b></div>
+          <div class="stat"><span>Predicted Vs = E − φ</span><b id="rPred">—</b></div>
+          <div class="stat"><span>Last measured Vs</span><b id="rVs">—</b></div>
+          <div class="stat"><span>Current at set V</span><b id="rI">—</b></div>
+          <div class="stat"><span>Points recorded</span><b id="rN">0</b></div>
+          <div class="stat"><span>h from fit</span><b id="rH">—</b></div>
+          <div class="stat"><span>Error in h</span><b id="rHErr">—</b></div>
+          <div class="stat"><span>φ from fit</span><b id="rPhi">—</b></div>
+          <div class="stat"><span>Threshold λ₀ from fit</span><b id="rLam0">—</b></div>
+          <div class="stat"><span>Error in φ</span><b id="rPhiErr">—</b></div>
+        </div>
+      </div>
+
+      <div class="panel scroll">
+        <div class="ph">
+          <h2>Millikan plot</h2>
+          <span class="note" style="margin:0">Stopping voltage against frequency</span>
+        </div>
+        <canvas id="mill" class="mill" role="img" aria-label="Stopping voltage plotted against light frequency, with a straight-line fit"></canvas>
+        <table>
+          <thead><tr><th>Point</th><th>λ (nm)</th><th>f (10¹⁴ Hz)</th><th>E (eV)</th><th>Vs (V)</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="note" id="emptyNote">No points yet. Measure Vs at a few wavelengths above threshold.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel explain">
+    <h2>The physics</h2>
+    <p>Einstein's relation gives the maximum kinetic energy of an emitted electron, <code>K = hf − φ</code>, where <code>φ</code> is the metal's work function. A retarding voltage <code>Vs</code> stops the fastest electrons when <code>eVs = hf − φ</code>, so <code>Vs = (h/e) f − φ/e</code>.</p>
+    <p>The Millikan plot of Vs against f is therefore a straight line. Its slope is <code>h/e ≈ 4.136 × 10⁻¹⁵ V s</code>, and its intercept gives <code>−φ/e</code>. The threshold frequency is where the line crosses zero, <code>f₀ = φ/h</code>.</p>
+    <ul>
+      <li>Intensity changes how many electrons are emitted, so it changes the current. It does not change the stopping voltage.</li>
+      <li>Below the threshold, no electrons are emitted at any intensity, so no current flows at any voltage.</li>
+      <li>Ammeter noise makes the fitted line less precise. Points spread over a wide frequency range give a better slope and intercept.</li>
+    </ul>
+  </section>
+
+  <section class="panel procedure">
+    <h2>Procedure</h2>
+    <ol class="steps">
+      <li><strong>Set up sodium.</strong> Choose Sodium, select the 436 nm line, and set intensity to 50 % and ammeter noise to 3 %. Check that the apparatus shows electrons crossing the gap.</li>
+      <li><strong>Measure one stopping voltage.</strong> Press Measure Vs and watch the current fall as the voltage sweeps down. You can also drag the Applied voltage slider by hand and watch the current reach zero; that manual readout is noise-free. The stopping voltage is where the fitted line crosses zero. At 436 nm, Vs should be close to 0.56 V.</li>
+      <li><strong>Check intensity independence.</strong> Change intensity to 20 % and to 100 %, measuring Vs each time. The stopping voltage should stay the same, while the saturation current changes.</li>
+      <li><strong>Measure across the lines.</strong> Measure Vs at 254, 365, 405 and 436 nm. At 546 and 578 nm, sodium is below threshold, so the lab reports no photoelectrons. This tells you the threshold lies between 436 and 546 nm.</li>
+      <li><strong>Fit h and φ.</strong> With at least four points, read the fitted h, the work function φ and the threshold λ₀. Compare h with 6.626 × 10⁻³⁴ J s, and compare φ with the sodium value of 2.28 eV.</li>
+      <li><strong>Test the noise.</strong> Raise ammeter noise to 10 % and repeat the measurements. Note how the scatter in the Millikan plot and the error in h change.</li>
+      <li><strong>Find the unknown metal.</strong> Choose Unknown and measure across the lines. Fit h and φ, then press Reveal work function and compute the error in φ.</li>
+      <li><strong>Report.</strong> Give the fitted h, φ and λ₀ with their errors for each metal, the noise setting, and the number of points used.</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const H_REF = 6.62607015e-34;          // J s
+  const E_CH = 1.602176634e-19;          // C
+  const C_L = 2.99792458e8;              // m/s
+  const HC_EV = 1239.84198;              // eV nm
+  const H_OVER_E = 4.135667696e-15;      // V s
+  const METALS = {
+    na: { name: 'Sodium', phi: 2.28 },
+    k:  { name: 'Potassium', phi: 2.30 },
+    ag: { name: 'Silver', phi: 4.26 },
+    zn: { name: 'Zinc', phi: 4.33 },
+    cu: { name: 'Copper', phi: 4.65 },
+    unk: { name: 'Unknown metal', phi: null, hidden: true }
+  };
+  const VGRID = [];
+  for (let k = 0; k <= 100; k++) VGRID.push(2 - 0.05 * k);   // +2 V down to −3 V
+
+  let metal = 'na';
+  let unkPhi = pickUnknown();
+  let revealed = false;
+  let sweep = null;          // { I[], st, i, curV }
+  let scanning = false;
+  let sweepRes = null;       // { m, b, Vs, Isat, lam, f14 }
+  let records = [];          // { lam, f14, E, Vs }
+  let mill = null;           // { m, b } fit of Vs against f14
+  let msg = '';
+
+  function pickUnknown() { return Math.round((2.0 + Math.random() * 2.5) * 100) / 100; }
+  function phiOf() { return metal === 'unk' ? unkPhi : METALS[metal].phi; }
+  function gauss() {
+    let u = 0;
+    while (u === 0) u = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
+  }
+
+  // Settings read from the controls, with the derived photon energy and maximum kinetic energy
+  function state() {
+    const lam = +$('lam').value;
+    const inten = +$('inten').value;
+    const noise = +$('noise').value;
+    const phi = phiOf();
+    const E = HC_EV / lam;
+    const K = E - phi;
+    return { lam, inten, noise, phi, E, K, Isat: K > 0 ? inten / 100 * 10 : 0 };   // Isat in µA
+  }
+
+  // Noise-free photocurrent in µA at applied voltage V
+  function idealI(st, V) {
+    if (st.K <= 0) return 0;
+    return V >= 0 ? st.Isat : st.Isat * Math.max(0, 1 + V / st.K);
+  }
+
+  function linfit(pts) {
+    const n = pts.length;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const p of pts) { sx += p.x; sy += p.y; sxx += p.x * p.x; sxy += p.x * p.y; }
+    const d = n * sxx - sx * sx;
+    if (Math.abs(d) < 1e-12) return null;
+    const m = (n * sxy - sx * sy) / d;
+    return { m, b: (sy - m * sx) / n };
+  }
+
+  function startSweep() {
+    if (scanning) return;
+    const st = state();
+    if (st.K <= 0) {
+      msg = 'No photoelectrons: the photon energy is below the work function. Try a shorter wavelength.';
+      refresh();
+      return;
+    }
+    sweep = { I: new Array(VGRID.length).fill(null), st, i: 0, curV: VGRID[0] };
+    sweepRes = null;
+    scanning = true;
+    msg = 'Sweeping the retarding voltage…';
+    refresh();
+  }
+
+  function stepSweep() {
+    if (!scanning) return;
+    const { st } = sweep;
+    for (let k = 0; k < 2 && sweep.i < VGRID.length; k++) {
+      const V = VGRID[sweep.i];
+      const Itrue = V >= 0 ? st.Isat : st.Isat * Math.max(0, 1 + V / st.K);
+      const sigma = st.noise / 100 * st.Isat + 0.02;
+      sweep.I[sweep.i] = Math.max(0, Itrue + gauss() * sigma);
+      sweep.curV = V;
+      sweep.i++;
+    }
+    if (sweep.i >= VGRID.length) {
+      scanning = false;
+      finishSweep();
+      refresh();
+    }
+  }
+
+  // Fit the retarding part of the curve, where the current lies between 10 % and 90 % of saturation, and extrapolate to zero
+  function finishSweep() {
+    const { I, st } = sweep;
+    let s = 0, n = 0;
+    for (let i = 0; i < VGRID.length; i++) if (VGRID[i] >= 0.2) { s += I[i]; n++; }
+    const Ims = n ? s / n : st.Isat;
+    const pts = [];
+    for (let i = 0; i < VGRID.length; i++) {
+      const V = VGRID[i];
+      if (V < 0 && I[i] > 0.1 * Ims && I[i] < 0.9 * Ims) pts.push({ x: V, y: I[i] });
+    }
+    if (pts.length < 3) {
+      sweepRes = null;
+      msg = 'Too few points in the retarding region. Lower the ammeter noise or raise the intensity.';
+      return;
+    }
+    const f = linfit(pts);
+    if (!f || f.m <= 0) {
+      sweepRes = null;
+      msg = 'The current did not fall with voltage. Repeat the measurement.';
+      return;
+    }
+    const Vs = f.b / f.m;
+    if (Vs <= 0) {
+      sweepRes = null;
+      msg = 'The fitted stopping voltage was not positive. Repeat the measurement.';
+      return;
+    }
+    sweepRes = { m: f.m, b: f.b, Vs, Isat: Ims, lam: st.lam, f14: C_L / (st.lam * 1e-9) / 1e14, E: st.E };
+    records.push({ lam: st.lam, f14: sweepRes.f14, E: st.E, Vs });
+    fitMillikan();
+    msg = 'Measured Vs = ' + Vs.toFixed(3) + ' V at ' + st.lam.toFixed(1) + ' nm and added it to the Millikan plot.';
+  }
+
+  function fitMillikan() {
+    mill = null;
+    if (records.length < 2) return;
+    const f0 = records[0].f14;
+    if (!records.some(r => Math.abs(r.f14 - f0) > 1e-6)) return;
+    mill = linfit(records.map(r => ({ x: r.f14, y: r.Vs })));
+  }
+
+  function setMetal(k) {
+    metal = k;
+    records = [];
+    sweep = null;
+    sweepRes = null;
+    mill = null;
+    revealed = false;
+    msg = '';
+    if (k === 'unk') unkPhi = pickUnknown();
+    refresh();
+  }
+
+  function setLam(v) {
+    $('lam').value = v;
+    refresh();
+  }
+
+  function reveal() {
+    if (!mill || metal !== 'unk' || revealed) return;
+    revealed = true;
+    refresh();
+  }
+
+  function renderStats() {
+    const st = state();
+    const isUnk = metal === 'unk';
+    const showRef = !isUnk || revealed;
+    const phiRef = phiOf();
+
+    $('rMetal').textContent = isUnk ? (revealed ? METALS.unk.name + ' (φ ' + unkPhi.toFixed(2) + ' eV)' : 'Unknown') : METALS[metal].name;
+    $('rE').textContent = st.E.toFixed(3) + ' eV';
+
+    if (showRef) {
+      $('rPred').textContent = st.K > 0 ? st.K.toFixed(3) + ' V' : 'below threshold';
+    } else {
+      $('rPred').textContent = 'hidden';
+    }
+
+    $('rVs').textContent = sweepRes ? sweepRes.Vs.toFixed(3) + ' V' : '—';
+    $('rN').textContent = String(records.length);
+    const vset = +$('volt').value;
+    $('rI').textContent = scanning ? 'measuring…' : idealI(st, vset).toFixed(2) + ' µA at ' + vset.toFixed(2) + ' V';
+
+    if (mill) {
+      const h = mill.m / 1e14 * E_CH;
+      const phiFit = -mill.b;
+      $('rH').textContent = (h * 1e34).toFixed(3) + ' × 10⁻³⁴ J s';
+      $('rHErr').textContent = ((h - H_REF) / H_REF * 100).toFixed(2) + ' %';
+      $('rPhi').textContent = phiFit.toFixed(3) + ' eV';
+      const f0 = -mill.b / mill.m;
+      $('rLam0').textContent = f0 > 0 ? (2997.92458 / f0).toFixed(0) + ' nm' : '—';
+      if (showRef && phiRef !== null) {
+        $('rPhiErr').textContent = ((phiFit - phiRef) / phiRef * 100).toFixed(2) + ' %' + (isUnk ? ' (φ ' + phiRef.toFixed(2) + ' eV)' : '');
+      } else {
+        $('rPhiErr').textContent = 'hidden';
+      }
+    } else {
+      $('rH').textContent = '—';
+      $('rHErr').textContent = '—';
+      $('rPhi').textContent = '—';
+      $('rLam0').textContent = '—';
+      $('rPhiErr').textContent = '—';
+    }
+  }
+
+  function renderTable() {
+    const tbody = $('rows');
+    tbody.textContent = '';
+    records.forEach((r, i) => {
+      const tr = document.createElement('tr');
+      [String(i + 1), r.lam.toFixed(0), r.f14.toFixed(3), r.E.toFixed(3), r.Vs.toFixed(3)].forEach(txt => {
+        const td = document.createElement('td');
+        td.textContent = txt;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    $('emptyNote').hidden = records.length > 0;
+  }
+
+  function refresh() {
+    const lam = +$('lam').value;
+    $('lamOut').textContent = lam.toFixed(1) + ' nm (' + (HC_EV / lam).toFixed(2) + ' eV)';
+    $('freq').value = (2997.92458 / lam).toFixed(3);
+    $('freqOut').textContent = (2997.92458 / lam).toFixed(3) + ' × 10¹⁴ Hz';
+    $('voltOut').textContent = (+$('volt').value).toFixed(2) + ' V';
+    $('intenOut').textContent = $('inten').value + ' %';
+    $('noiseOut').textContent = (+$('noise').value).toFixed(1) + ' %';
+
+    document.querySelectorAll('[data-metal]').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.metal === metal));
+      b.disabled = scanning;
+    });
+    document.querySelectorAll('[data-lam]').forEach(b => {
+      b.setAttribute('aria-pressed', String(+b.dataset.lam === lam));
+      b.disabled = scanning;
+    });
+
+    $('run').disabled = scanning;
+    $('freq').disabled = scanning;
+    $('volt').disabled = scanning;
+    $('run').textContent = scanning ? 'Measuring…' : 'Measure Vs';
+    $('clear').disabled = scanning || (!records.length && !sweep);
+    $('reveal').disabled = !(metal === 'unk' && mill && !revealed);
+    $('msg').textContent = msg;
+
+    renderStats();
+    renderTable();
+  }
+
+  function prep(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, r.width, r.height);
+    return { g, w: r.width, h: r.height };
+  }
+
+  function col() {
+    const s = getComputedStyle(document.documentElement);
+    const v = n => s.getPropertyValue(n).trim();
+    return { fg: v('--fg'), muted: v('--muted'), line: v('--line'), accent: v('--accent'), beam: v('--beam'), panel: v('--panel'), bad: v('--bad') };
+  }
+
+  // Approximate RGB colour of a visible wavelength, 0 to 255
+  function wlToRGB(wl) {
+    let r = 0, g = 0, b = 0;
+    if (wl >= 380 && wl < 440) { r = -(wl - 440) / 60; b = 1; }
+    else if (wl < 490) { g = (wl - 440) / 50; b = 1; }
+    else if (wl < 510) { g = 1; b = -(wl - 510) / 20; }
+    else if (wl < 580) { r = (wl - 510) / 70; g = 1; }
+    else if (wl < 645) { r = 1; g = -(wl - 645) / 65; }
+    else { r = 1; }
+    let f = 1;
+    if (wl >= 380 && wl < 420) f = 0.3 + 0.7 * (wl - 380) / 40;
+    else if (wl > 700) f = 0.3 + 0.7 * (750 - wl) / 50;
+    return [r, g, b].map(v => Math.round(255 * Math.pow(Math.max(0, v * f), 0.8)));
+  }
+
+  function drawApp(now) {
+    const { g, w, h } = prep($('app'));
+    const c = col();
+    const cur = scanning && sweep ? sweep.st : state();
+    const V = scanning && sweep ? sweep.curV : +$('volt').value;
+    const cy = h / 2 - 6;
+    const lx0 = w * 0.03, lx1 = w * 0.17;
+    const px = w * 0.5, ax = w * 0.82;
+    const uv = cur.lam < 380;
+    const beamCol = uv ? c.beam : 'rgb(' + wlToRGB(cur.lam).join(',') + ')';
+
+    // Lamp
+    g.fillStyle = c.panel; g.strokeStyle = c.muted; g.lineWidth = 1;
+    g.beginPath(); g.roundRect(lx0, cy - 22, lx1 - lx0, 44, 8); g.fill(); g.stroke();
+    g.font = (w < 480 ? 11 : 12) + 'px "IBM Plex Sans", system-ui, sans-serif';
+    g.textAlign = 'center'; g.fillStyle = c.fg;
+    g.fillText('Hg lamp', (lx0 + lx1) / 2, cy - 30);
+    g.font = (w < 480 ? 10 : 11) + 'px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.fillText(Math.round(cur.lam) + ' nm' + (uv ? ' UV' : ''), (lx0 + lx1) / 2, cy + 40);
+
+    // Light beam with moving photons
+    g.strokeStyle = beamCol; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(lx1, cy); g.lineTo(px - 6, cy); g.stroke();
+    const phase = (now / 1000 * 0.8) % 1;
+    g.fillStyle = beamCol;
+    for (let k = 0; k < 4; k++) {
+      const x = lx1 + ((phase + k / 4) % 1) * (px - 6 - lx1);
+      g.beginPath(); g.arc(x, cy, 2.5, 0, 2 * Math.PI); g.fill();
+    }
+
+    // Metal plate
+    g.fillStyle = c.muted;
+    g.fillRect(px - 5, cy - 50, 10, 100);
+    g.font = (w < 480 ? 11 : 12) + 'px "IBM Plex Sans", system-ui, sans-serif';
+    g.fillStyle = c.fg; g.textAlign = 'center';
+    g.fillText(metal === 'unk' ? 'Unknown metal' : METALS[metal].name, px, cy - 58);
+
+    // Anode
+    g.fillStyle = c.muted;
+    g.fillRect(ax - 4, cy - 50, 8, 100);
+    g.fillStyle = c.fg;
+    g.fillText('Anode', ax, cy - 58);
+
+    // Electrons: reach falls as the retarding voltage eats their kinetic energy
+    const gapX0 = px + 6, gapX1 = ax - 4;
+    if (cur.K > 0) {
+      const reach = Math.max(0, cur.K - Math.max(0, -V)) / cur.K;
+      const xmax = gapX0 + (gapX1 - gapX0) * Math.sqrt(reach);
+      const N = 3 + Math.round(cur.inten / 10);
+      const ephase = (now / 1000 * 0.6) % 1;
+      if (reach > 0) {
+        g.fillStyle = c.accent;
+        for (let k = 0; k < N; k++) {
+          const f = (ephase + k / N) % 1;
+          const x = gapX0 + (xmax - gapX0) * f;
+          const y = cy + (((k * 7) % 9) - 4) * 5;
+          g.beginPath(); g.arc(x, y, 2.5, 0, 2 * Math.PI); g.fill();
+        }
+      }
+    } else {
+      g.fillStyle = c.bad; g.textAlign = 'center';
+      g.fillText('No photoelectrons below threshold', (gapX0 + gapX1) / 2, cy - 12);
+    }
+
+    // Voltage and current readouts
+    g.textAlign = 'center';
+    g.font = (w < 480 ? 10 : 11) + 'px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.fillText('V = ' + V.toFixed(2) + ' V', (gapX0 + gapX1) / 2, cy + 34);
+    const Inow = scanning && sweep && sweep.I[sweep.i - 1] !== null ? sweep.I[sweep.i - 1] : idealI(cur, V);
+    g.fillText('I = ' + Inow.toFixed(2) + ' µA', ax, cy + 70);
+  }
+
+  function drawIV() {
+    const { g, w, h } = prep($('iv'));
+    const c = col();
+    const padL = 52, padR = 16, padT = 14, padB = 34;
+    const VMIN = -3, VMAX = 2, IMAX = 12;
+    const X = v => padL + (v - VMIN) / (VMAX - VMIN) * (w - padL - padR);
+    const Y = i => padT + (1 - i / IMAX) * (h - padT - padB);
+    const baseY = h - padB;
+
+    g.strokeStyle = c.line; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, padT); g.lineTo(padL, baseY); g.lineTo(w - padR, baseY); g.stroke();
+
+    g.font = (w < 480 ? 10 : 11) + 'px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.textAlign = 'right';
+    [0, 4, 8, 12].forEach(i => g.fillText(i + '', padL - 6, Y(i) + 4));
+    g.textAlign = 'center';
+    [-3, -2, -1, 0, 1, 2].forEach(v => g.fillText(v + '', X(v), h - 10));
+    g.textAlign = 'left';
+    g.fillText('I (µA)', padL + 4, padT + 10);
+    g.textAlign = 'right';
+    g.fillText('V (V)', w - padR, h - 10 - 14);
+
+    // Zero-voltage divider
+    g.setLineDash([3, 4]); g.strokeStyle = c.line;
+    g.beginPath(); g.moveTo(X(0), padT); g.lineTo(X(0), baseY); g.stroke();
+    g.setLineDash([]);
+
+    // Ideal curve, shown for known metals only
+    const st = state();
+    if (st.K > 0 && metal !== 'unk') {
+      g.setLineDash([5, 4]); g.strokeStyle = c.muted; g.lineWidth = 1.2;
+      g.beginPath();
+      for (let v = VMIN; v <= VMAX + 1e-9; v += 0.05) {
+        const I = v >= 0 ? st.Isat : st.Isat * Math.max(0, 1 + v / st.K);
+        if (v === VMIN) g.moveTo(X(v), Y(I)); else g.lineTo(X(v), Y(I));
+      }
+      g.stroke();
+      g.setLineDash([]);
+    }
+
+    // Manual probe: the set voltage and the noise-free current it gives
+    if (!scanning) {
+      const vm = +$('volt').value;
+      const im = idealI(state(), vm);
+      g.setLineDash([2, 3]); g.strokeStyle = c.accent; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(X(vm), padT); g.lineTo(X(vm), baseY); g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = c.accent;
+      g.beginPath(); g.arc(X(vm), Y(im), 4, 0, 2 * Math.PI); g.fill();
+    }
+
+    // Measured points from the current sweep
+    if (sweep) {
+      g.fillStyle = c.accent;
+      for (let i = 0; i < VGRID.length; i++) {
+        if (sweep.I[i] === null) continue;
+        g.beginPath(); g.arc(X(VGRID[i]), Y(sweep.I[i]), 2.6, 0, 2 * Math.PI); g.fill();
+      }
+      if (scanning) {
+        const x = X(sweep.curV);
+        g.setLineDash([4, 3]); g.strokeStyle = c.beam; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(x, padT); g.lineTo(x, baseY); g.stroke();
+        g.setLineDash([]);
+      }
+    }
+
+    // Fitted retarding line and stopping voltage
+    if (sweepRes && !scanning) {
+      g.strokeStyle = c.beam; g.lineWidth = 1.8;
+      g.beginPath();
+      g.moveTo(X(-sweepRes.Vs), Y(0));
+      g.lineTo(X(0), Y(Math.max(0, sweepRes.b)));
+      g.stroke();
+      g.beginPath(); g.arc(X(-sweepRes.Vs), Y(0), 4, 0, 2 * Math.PI); g.fillStyle = c.beam; g.fill();
+      g.fillStyle = c.fg; g.textAlign = 'left';
+      g.fillText('Vs = ' + sweepRes.Vs.toFixed(3) + ' V', X(-sweepRes.Vs) + 6, Y(0) - 8);
+    }
+  }
+
+  function drawMill() {
+    const { g, w, h } = prep($('mill'));
+    const c = col();
+    const padL = 44, padR = 16, padT = 12, padB = 32;
+    const F0 = 3, F1 = 16, V0 = -3, V1 = 4;
+    const X = f => padL + (f - F0) / (F1 - F0) * (w - padL - padR);
+    const Y = v => padT + (1 - (v - V0) / (V1 - V0)) * (h - padT - padB);
+    const baseY = Y(V0);
+
+    g.strokeStyle = c.line; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, padT); g.lineTo(padL, baseY); g.lineTo(w - padR, baseY); g.stroke();
+
+    g.font = (w < 480 ? 10 : 11) + 'px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.textAlign = 'right';
+    [-2, 0, 2, 4].forEach(v => g.fillText(v + '', padL - 6, Y(v) + 4));
+    g.textAlign = 'center';
+    [4, 6, 8, 10, 12, 14, 16].forEach(f => g.fillText(f + '', X(f), h - 10));
+    g.textAlign = 'left';
+    g.fillText('Vs (V)', padL + 4, padT + 10);
+    g.textAlign = 'right';
+    g.fillText('f (10¹⁴ Hz)', w - padR, h - 10 - 14);
+
+    g.save();
+    g.beginPath(); g.rect(padL, padT, w - padL - padR, h - padT - padB); g.clip();
+
+    // Zero line
+    g.setLineDash([3, 4]); g.strokeStyle = c.line; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, Y(0)); g.lineTo(w - padR, Y(0)); g.stroke();
+    g.setLineDash([]);
+
+    // True line for known metals, and for the unknown once revealed
+    const showTrue = metal !== 'unk' || revealed;
+    const phi = phiOf();
+    if (showTrue && phi !== null) {
+      const slope = H_OVER_E * 1e14;      // V per 10¹⁴ Hz
+      g.setLineDash([5, 4]); g.strokeStyle = c.muted; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(X(F0), Y(slope * F0 - phi)); g.lineTo(X(F1), Y(slope * F1 - phi)); g.stroke();
+      g.setLineDash([]);
+    }
+
+    // Fitted Millikan line
+    if (mill) {
+      g.strokeStyle = c.accent; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(X(F0), Y(mill.m * F0 + mill.b)); g.lineTo(X(F1), Y(mill.m * F1 + mill.b)); g.stroke();
+    }
+
+    // Measured points
+    g.fillStyle = c.beam;
+    records.forEach(r => {
+      g.beginPath(); g.arc(X(r.f14), Y(r.Vs), 4, 0, 2 * Math.PI); g.fill();
+    });
+    g.restore();
+  }
+
+  function frame(now) {
+    stepSweep();
+    drawApp(now);
+    drawIV();
+    drawMill();
+    requestAnimationFrame(frame);
+  }
+
+  document.querySelectorAll('[data-metal]').forEach(b => b.addEventListener('click', () => {
+    if (scanning) return;
+    if (b.dataset.metal === metal && b.dataset.metal !== 'unk') return;
+    setMetal(b.dataset.metal);
+  }));
+  document.querySelectorAll('[data-lam]').forEach(b => b.addEventListener('click', () => {
+    if (!scanning) setLam(+b.dataset.lam);
+  }));
+  ['lam', 'inten', 'noise', 'volt'].forEach(id => $(id).addEventListener('input', refresh));
+  $('freq').addEventListener('input', () => { if (!scanning) setLam(2997.92458 / +$('freq').value); });
+  $('run').addEventListener('click', startSweep);
+  $('clear').addEventListener('click', () => {
+    if (scanning) return;
+    records = []; sweep = null; sweepRes = null; mill = null; msg = '';
+    refresh();
+  });
+  $('reveal').addEventListener('click', reveal);
+
+  refresh();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
