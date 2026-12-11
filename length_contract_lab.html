@@ -1,0 +1,411 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Length Contraction Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Interactive special relativity lab on length contraction. Set a rod's speed as a fraction of light speed and its rest length, watch it shrink in the lab frame, switch to the rod's own frame, and measure lengths to see the Lorentz factor at work. Also called Lorentz contraction or relativistic length contraction simulation.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Two-frame bench: controls on the left, the moving rod and measurements on the right; stacks on narrow screens. */
+:root {
+  --bg: #eef2f5; --panel: #ffffff; --fg: #14202b; --muted: #5b6b7a; --line: #d3dce5;
+  --accent: #1f5fa8; --on-accent: #ffffff; --beam: #e08a06; --ok: #1e7a4c; --bad: #b4372b;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+    --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+  --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+  color-scheme: dark;
+}
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+.wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.head { margin-bottom: 20px; }
+.kicker { margin: 0 0 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0 0 8px; font-size: clamp(26px, 5vw, 36px); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
+h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.lede { margin: 0; max-width: 62ch; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+.bench { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.instruments { display: grid; gap: 16px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ph h2 { margin-bottom: 10px; }
+.field { display: grid; gap: 6px; margin-bottom: 16px; }
+.lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); }
+output { font-family: var(--mono); font-size: 13px; color: var(--fg); }
+input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 500; }
+.presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px; }
+.presets button { padding: 7px 4px; font-family: var(--mono); font-size: 12px; }
+.presets button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+button {
+  font: inherit; font-size: 13px; padding: 9px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
+button:hover { filter: brightness(1.05); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+canvas { display: block; width: 100%; max-width: 100%; }
+.scene { height: 200px; }
+.curve { height: 220px; }
+.note { margin: 10px 0 0; color: var(--muted); font-size: 12px; text-wrap: pretty; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.stat span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.stat b { display: block; margin-top: 4px; font-family: var(--mono); font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+.explain { margin-top: 16px; }
+.explain p { max-width: 68ch; margin: 0 0 10px; color: var(--fg); text-wrap: pretty; }
+.explain code { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+.explain ul { margin: 0; padding-left: 18px; max-width: 68ch; }
+.explain li { margin-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main class="wrap">
+  <header class="head">
+    <p class="kicker">Special relativity</p>
+    <h1>Length Contraction Lab</h1>
+    <p class="lede">A rod moving near the speed of light is shorter when a lab measures it. Its own length does not change. Set the speed, switch frames, and take measurements to see how the two descriptions differ.</p>
+  </header>
+
+  <div class="bench">
+    <aside class="panel" aria-label="Experiment controls">
+      <h2>Setup</h2>
+      <div class="field">
+        <div class="lbl"><label for="beta">Speed, v / c</label><output id="betaOut"></output></div>
+        <input type="range" id="beta" min="0" max="0.99" step="0.001" value="0.8">
+      </div>
+      <div class="presets" role="group" aria-label="Speed presets">
+        <button type="button" data-b="0.5" aria-pressed="false">0.5c</button>
+        <button type="button" data-b="0.8" aria-pressed="true">0.8c</button>
+        <button type="button" data-b="0.95" aria-pressed="false">0.95c</button>
+        <button type="button" data-b="0.99" aria-pressed="false">0.99c</button>
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="L0">Rest length, L₀</label><output id="L0Out"></output></div>
+        <input type="range" id="L0" min="20" max="200" step="1" value="100">
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="sig">Ruler noise</label><output id="sigOut"></output></div>
+        <input type="range" id="sig" min="0" max="2" step="0.05" value="0.5">
+      </div>
+      <div class="seg" role="group" aria-label="Reference frame">
+        <button type="button" id="frameLab" aria-pressed="true">Lab frame</button>
+        <button type="button" id="frameRod" aria-pressed="false">Rod frame</button>
+      </div>
+      <div class="row">
+        <button class="primary" id="m1">Measure 1</button>
+        <button id="m20">Measure 20</button>
+      </div>
+      <div class="row">
+        <button id="play">Pause</button>
+        <button id="reset">Clear measurements</button>
+      </div>
+      <p class="note">Measurements use the frame selected above. In the lab frame, the rod's ends are read at the same lab time. In the rod frame, the rod is read directly.</p>
+    </aside>
+
+    <section class="instruments">
+      <div class="panel">
+        <div class="ph">
+          <h2 id="sceneTitle">Lab frame</h2>
+          <span class="note" style="margin:0">Display speed is scaled, not physical</span>
+        </div>
+        <canvas id="scene" class="scene" role="img" aria-label="Animated rod moving past a lab ruler, or a rod at rest with the ruler moving beneath it"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2>Readouts</h2>
+        <div class="stats">
+          <div class="stat"><span>Lorentz factor γ</span><b id="gam">—</b></div>
+          <div class="stat"><span>Lab-measured length</span><b id="Lc">—</b></div>
+          <div class="stat"><span>Contraction</span><b id="contr">—</b></div>
+          <div class="stat"><span>Lab time to pass a point</span><b id="tPass">—</b></div>
+          <div class="stat"><span>Measurements</span><b id="nR">0</b></div>
+          <div class="stat"><span>Measured ÷ predicted</span><b id="ratio">—</b></div>
+          <div class="stat"><span>Std. error of ratio</span><b id="ratioSE">—</b></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <h2>Length against speed</h2>
+          <span class="note" style="margin:0">Marker shows the current setup</span>
+        </div>
+        <canvas id="curve" class="curve" role="img" aria-label="Plot of length ratio L over L0 against speed v over c, a curve falling from 1 to 0"></canvas>
+      </div>
+
+      <div class="panel scroll">
+        <h2>Recent measurements</h2>
+        <table>
+          <thead><tr><th>#</th><th>Frame</th><th>Measured (m)</th><th>Predicted (m)</th><th>Ratio</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="note" id="emptyNote">No measurements yet. Take one to compare your reading with the prediction.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel explain">
+    <h2>The physics</h2>
+    <p>For a rod with proper length L₀ moving at speed v, the Lorentz factor is <code>γ = 1 / √(1 − v²/c²)</code>. An observer in the lab, who measures both ends at the same lab time, records <code>L = L₀ / γ</code>. The contraction is along the direction of motion only.</p>
+    <p>The rod's own length is L₀ in its rest frame. Switch to the rod frame and the rod sits still at full length, while the lab's ruler slides past. The ruler's ticks are spaced 10/γ metres apart there, so the lab's ruler appears compressed instead.</p>
+    <ul>
+      <li>Contraction is negligible at everyday speeds. At 0.8c, γ = 5/3 and the rod shrinks to 60% of its rest length.</li>
+      <li>Near light speed γ grows without bound. At 0.99c, γ ≈ 7.1 and the lab measures about 14% of the rest length.</li>
+      <li>Ruler noise can be cut by averaging. The ratio of measured to predicted length should converge on 1.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(function () {
+  const C = 299792458; // m/s
+  const $ = id => document.getElementById(id);
+  const readings = []; // each: { frame, m: measured m, pred: predicted m }
+  let frame = 'lab';
+  let playing = true;
+  let offset = 0;     // display offset in px
+  let lastTs = null;
+
+  function P() {
+    return { b: +$('beta').value, L0: +$('L0').value, sig: +$('sig').value };
+  }
+  function gam(b) { return 1 / Math.sqrt(1 - b * b); }
+
+  function gauss() {
+    let u = 0;
+    while (u === 0) u = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
+  }
+
+  function speedPx(b) { return 40 + 180 * b; } // display speed, not physical
+
+  function measure(k) {
+    const p = P();
+    const g = gam(p.b);
+    const pred = frame === 'lab' ? p.L0 / g : p.L0;
+    for (let i = 0; i < k; i++) {
+      readings.push({ frame, m: pred + gauss() * p.sig, pred });
+    }
+    refresh();
+  }
+
+  function stats() {
+    const n = readings.length;
+    if (!n) return null;
+    const rs = readings.map(r => r.m / r.pred);
+    const mean = rs.reduce((a, b) => a + b, 0) / n;
+    let sd = 0;
+    if (n > 1) sd = Math.sqrt(rs.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (n - 1));
+    return { n, mean, se: n > 1 ? sd / Math.sqrt(n) : NaN };
+  }
+
+  function refresh() {
+    const p = P();
+    const g = gam(p.b);
+    const Lc = p.L0 / g;
+
+    $('betaOut').textContent = p.b.toFixed(3) + ' c';
+    $('L0Out').textContent = p.L0 + ' m';
+    $('sigOut').textContent = p.sig.toFixed(2) + ' m';
+
+    $('gam').textContent = g.toFixed(3);
+    $('Lc').textContent = Lc.toFixed(2) + ' m';
+    $('contr').textContent = ((1 - 1 / g) * 100).toFixed(2) + ' %';
+    $('tPass').textContent = p.b > 0 ? (Lc / (p.b * C) * 1e9).toFixed(1) + ' ns' : '—';
+
+    document.querySelectorAll('[data-b]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(Math.abs(+btn.dataset.b - p.b) < 0.0005));
+    });
+
+    $('frameLab').setAttribute('aria-pressed', String(frame === 'lab'));
+    $('frameRod').setAttribute('aria-pressed', String(frame === 'rod'));
+    $('sceneTitle').textContent = frame === 'lab' ? 'Lab frame' : 'Rod frame';
+    $('play').textContent = playing ? 'Pause' : 'Play';
+
+    const s = stats();
+    $('nR').textContent = s ? s.n : '0';
+    $('ratio').textContent = s ? s.mean.toFixed(4) : '—';
+    $('ratioSE').textContent = s && !isNaN(s.se) ? '± ' + s.se.toFixed(4) : (s ? 'needs 2+' : '—');
+
+    const tbody = $('rows');
+    tbody.textContent = '';
+    readings.slice(-8).reverse().forEach((r, i) => {
+      const idx = readings.length - i;
+      const tr = document.createElement('tr');
+      [String(idx), r.frame === 'lab' ? 'lab' : 'rod', r.m.toFixed(2), r.pred.toFixed(2), (r.m / r.pred).toFixed(4)]
+        .forEach(txt => {
+          const td = document.createElement('td');
+          td.textContent = txt;
+          tr.appendChild(td);
+        });
+      tbody.appendChild(tr);
+    });
+    $('emptyNote').hidden = readings.length > 0;
+  }
+
+  function prep(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, r.width, r.height);
+    return { g, w: r.width, h: r.height };
+  }
+
+  function col() {
+    const s = getComputedStyle(document.documentElement);
+    const v = n => s.getPropertyValue(n).trim();
+    return { fg: v('--fg'), muted: v('--muted'), line: v('--line'), accent: v('--accent'), beam: v('--beam') };
+  }
+
+  function drawScene() {
+    const { g, w, h } = prep($('scene'));
+    const c = col();
+    const p = P();
+    const gm = gam(p.b);
+    const k = (w * 0.72) / 200; // px per metre; fixed so rest length changes are visible
+    const midY = h * 0.42;
+    const rodH = 22;
+    const rulerY = midY + 34;
+    g.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    g.textAlign = 'left';
+
+    if (frame === 'lab') {
+      // Lab ruler, fixed, ticks every 10 m in the lab
+      g.strokeStyle = c.line; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(16, rulerY); g.lineTo(w - 16, rulerY); g.stroke();
+      for (let x = 16; x < w - 16; x += 10 * k) {
+        g.beginPath(); g.moveTo(x, rulerY); g.lineTo(x, rulerY + 8); g.stroke();
+      }
+
+      const Lc = p.L0 / gm * k;
+      const L0p = p.L0 * k;
+      const span = w + Lc;
+      const rx = (offset % span) - Lc; // left edge, sweeps across and off screen
+
+      // Dashed outline: the rod's proper length, which the lab does not measure
+      g.setLineDash([4, 4]); g.strokeStyle = c.muted; g.lineWidth = 1;
+      g.strokeRect(rx, midY - rodH / 2, L0p, rodH);
+      g.setLineDash([]);
+
+      // The rod as the lab measures it, at the same lab time
+      g.fillStyle = c.accent;
+      g.fillRect(rx, midY - rodH / 2, Lc, rodH);
+
+      g.fillStyle = c.muted;
+      g.fillText('dashed: rest length L₀, not measured in this frame', 16, 18);
+      g.fillText('solid: lab-measured length L₀ / γ', 16, 34);
+      g.fillText('lab ruler, ticks every 10 m', 16, rulerY + 24);
+    } else {
+      // Rod at rest, full proper length
+      const x0 = 16;
+      g.fillStyle = c.accent;
+      g.fillRect(x0, midY - rodH / 2, p.L0 * k, rodH);
+
+      // Lab ruler moving left; its ticks are 10/γ metres apart in this frame
+      const s = 10 / gm * k;
+      g.strokeStyle = c.line; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(0, rulerY); g.lineTo(w, rulerY); g.stroke();
+      const start = (((-offset) % s) + s) % s;
+      for (let x = start; x < w; x += s) {
+        g.beginPath(); g.moveTo(x, rulerY); g.lineTo(x, rulerY + 8); g.stroke();
+      }
+
+      g.fillStyle = c.muted;
+      g.fillText('rod at rest: proper length L₀', 16, 18);
+      g.fillText('lab ruler ticks: 10 m apart in the lab, 10/γ here', 16, rulerY + 24);
+    }
+  }
+
+  function drawCurve() {
+    const { g, w, h } = prep($('curve'));
+    const c = col();
+    const p = P();
+    const padL = 44, padR = 16, padT = 14, padB = 32;
+    const X = b => padL + b * (w - padL - padR);
+    const Y = r => padT + (1 - r) * (h - padT - padB);
+
+    // Axes
+    g.strokeStyle = c.line; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, padT); g.lineTo(padL, h - padB); g.lineTo(w - padR, h - padB); g.stroke();
+
+    g.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.textAlign = 'center';
+    [0, 0.5, 1].forEach(b => g.fillText(b.toFixed(1), X(b), h - padB + 16));
+    g.textAlign = 'right';
+    [0, 0.5, 1].forEach(r => g.fillText(r.toFixed(1), padL - 6, Y(r) + 4));
+    g.textAlign = 'center';
+    g.fillText('v / c', (padL + w - padR) / 2, h - 6);
+    g.save(); g.translate(12, (padT + h - padB) / 2); g.rotate(-Math.PI / 2); g.fillText('L / L₀', 0, 0); g.restore();
+
+    // Curve
+    g.strokeStyle = c.accent; g.lineWidth = 2;
+    g.beginPath();
+    for (let i = 0; i <= 200; i++) {
+      const b = i / 200 * 0.999;
+      const r = Math.sqrt(1 - b * b);
+      if (i === 0) g.moveTo(X(b), Y(r)); else g.lineTo(X(b), Y(r));
+    }
+    g.stroke();
+
+    // Current setup
+    const rc = Math.sqrt(1 - p.b * p.b);
+    g.strokeStyle = c.beam; g.setLineDash([3, 3]); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(X(p.b), Y(rc)); g.lineTo(X(p.b), h - padB); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = c.beam;
+    g.beginPath(); g.arc(X(p.b), Y(rc), 5, 0, 2 * Math.PI); g.fill();
+  }
+
+  let animating = true;
+  function frame_(ts) {
+    if (lastTs === null) lastTs = ts;
+    const dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (playing) offset += dt * speedPx(P().b);
+    drawScene();
+    drawCurve();
+    if (animating) requestAnimationFrame(frame_);
+  }
+
+  ['beta', 'L0', 'sig'].forEach(id => $(id).addEventListener('input', refresh));
+  document.querySelectorAll('[data-b]').forEach(btn => {
+    btn.addEventListener('click', () => { $('beta').value = btn.dataset.b; refresh(); });
+  });
+  $('frameLab').addEventListener('click', () => { frame = 'lab'; refresh(); });
+  $('frameRod').addEventListener('click', () => { frame = 'rod'; refresh(); });
+  $('m1').addEventListener('click', () => measure(1));
+  $('m20').addEventListener('click', () => measure(20));
+  $('play').addEventListener('click', () => { playing = !playing; refresh(); });
+  $('reset').addEventListener('click', () => { readings.length = 0; refresh(); });
+
+  refresh();
+  requestAnimationFrame(frame_);
+})();
+</script>
+
+</body></html>

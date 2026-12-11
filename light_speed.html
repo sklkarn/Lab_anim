@@ -1,0 +1,472 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Speed of Light Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Interactive lab that measures the speed of light with a rotating mirror, like Foucault and Michelson did. Adjust mirror speed, distance and screen noise, capture readings, and watch the estimate of c converge on the true value. Also called a physics simulation or speed of light experiment.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Lab bench: controls on the left, instruments on the right; stacks on narrow screens. */
+:root {
+  --bg: #eef2f5; --panel: #ffffff; --fg: #14202b; --muted: #5b6b7a; --line: #d3dce5;
+  --accent: #1f5fa8; --on-accent: #ffffff; --beam: #e08a06; --ok: #1e7a4c; --bad: #b4372b;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+    --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+  --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+  color-scheme: dark;
+}
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+.wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.head { margin-bottom: 20px; }
+.kicker { margin: 0 0 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0 0 8px; font-size: clamp(26px, 5vw, 36px); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
+h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.lede { margin: 0; max-width: 62ch; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+.bench { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.instruments { display: grid; gap: 16px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ph h2 { margin-bottom: 10px; }
+.field { display: grid; gap: 6px; margin-bottom: 16px; }
+.lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); }
+output { font-family: var(--mono); font-size: 13px; color: var(--fg); }
+input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+.check { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+.check input { accent-color: var(--accent); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+button {
+  font: inherit; font-size: 13px; padding: 9px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
+button:hover { filter: brightness(1.05); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+canvas { display: block; width: 100%; max-width: 100%; }
+.schem { height: 260px; }
+.strip { height: 150px; }
+.note { margin: 10px 0 0; color: var(--muted); font-size: 12px; text-wrap: pretty; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.stat span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.stat b { display: block; margin-top: 4px; font-family: var(--mono); font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+th:first-child, td:first-child { text-align: left; }
+.explain { margin-top: 16px; }
+.explain p { max-width: 68ch; margin: 0 0 10px; color: var(--fg); text-wrap: pretty; }
+.explain code { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+.explain ul { margin: 0; padding-left: 18px; max-width: 68ch; }
+.explain li { margin-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main class="wrap">
+  <header class="head">
+    <p class="kicker">Rotating-mirror method</p>
+    <h1>Speed of Light Lab</h1>
+    <p class="lede">Light travels out to a distant mirror and back, while a spinning mirror keeps turning. The returning beam lands slightly off-target. Measure that small shift, and the speed of light follows from the geometry.</p>
+  </header>
+
+  <div class="bench">
+    <aside class="panel" aria-label="Apparatus controls">
+      <h2>Apparatus</h2>
+      <div class="field">
+        <div class="lbl"><label for="f">Mirror speed</label><output id="fOut"></output></div>
+        <input type="range" id="f" min="50" max="1000" step="10" value="500">
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="L">Distance to far mirror, L</label><output id="LOut"></output></div>
+        <input type="range" id="L" min="5" max="100" step="1" value="20">
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="D">Distance to screen, D</label><output id="DOut"></output></div>
+        <input type="range" id="D" min="1" max="10" step="0.1" value="5">
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="sig">Screen reading noise</label><output id="sigOut"></output></div>
+        <input type="range" id="sig" min="0.005" max="0.2" step="0.005" value="0.02">
+      </div>
+      <label class="check"><input type="checkbox" id="blind"> Blind mode: hide the true value until 20 readings</label>
+      <div class="row">
+        <button class="primary" id="cap1">Capture 1</button>
+        <button id="cap20">Capture 20</button>
+      </div>
+      <div class="row">
+        <button id="reset">Reset readings</button>
+      </div>
+      <p class="note">Each reading is converted to a speed of light using the settings in force when it was taken, so you can change the apparatus between captures.</p>
+    </aside>
+
+    <section class="instruments">
+      <div class="panel">
+        <div class="ph">
+          <h2>Top-down schematic</h2>
+          <span class="note" id="exagNote" style="margin:0"></span>
+        </div>
+        <canvas id="schem" class="schem" role="img" aria-label="Schematic of the rotating mirror, far mirror and screen, showing the beam deflection"></canvas>
+        <p class="note">Not to scale. The far mirror sits L metres away, and the deflection is exaggerated so it can be seen. The hollow dot marks where the spot would sit with no rotation.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Readouts</h2>
+        <div class="stats">
+          <div class="stat"><span>Predicted spot shift</span><b id="sShift">—</b></div>
+          <div class="stat"><span>Deflection angle δ</span><b id="sDelta">—</b></div>
+          <div class="stat"><span>Shift from a 1% change in c</span><b id="sSens">—</b></div>
+          <div class="stat"><span>Readings</span><b id="sN">0</b></div>
+          <div class="stat"><span>Measured c</span><b id="sC">—</b></div>
+          <div class="stat"><span>Std. error</span><b id="sSE">—</b></div>
+          <div class="stat"><span>Error vs true c</span><b id="sErr">—</b></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <h2>Speed estimates</h2>
+          <span class="note" style="margin:0">Each dot is one reading</span>
+        </div>
+        <canvas id="strip" class="strip" role="img" aria-label="Dot plot of individual speed-of-light estimates"></canvas>
+      </div>
+
+      <div class="panel scroll">
+        <h2>Recent readings</h2>
+        <table>
+          <thead><tr><th>#</th><th>Spot (mm)</th><th>c (km/s)</th><th>Error</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="note" id="emptyNote">No readings yet. Capture one to see the spot's position and the speed of light it implies.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel explain">
+    <h2>The physics</h2>
+    <p>The spinning mirror turns through a small angle while the light makes its round trip of length 2L. Because the reflected beam deflects by twice the mirror's rotation, the total deflection is <code>δ = 4ωL / c</code>, where <code>ω = 2πf</code> is the mirror's angular speed.</p>
+    <p>A screen at distance D sees the spot move by <code>x = D·δ</code>. Rearranging gives <code>c = 4ωLD / x</code>, so measuring one small displacement, with the apparatus known, yields the speed of light.</p>
+    <ul>
+      <li>Faster mirrors, longer baselines and farther screens all make the spot move farther, which shrinks the relative error.</li>
+      <li>Screen noise sets the precision of each reading, so more captures narrow the standard error roughly with the square root of the count.</li>
+      <li>Try blind mode: estimate c from your own readings before the true value is revealed.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(function () {
+  const C = 299792458; // m/s, exact by definition
+  const $ = id => document.getElementById(id);
+  const readings = []; // each: { c: m/s, x: measured spot shift in mm }
+
+  function P() {
+    return { f: +$('f').value, L: +$('L').value, D: +$('D').value, sig: +$('sig').value };
+  }
+  function deltaRad(p) { return 4 * (2 * Math.PI * p.f) * p.L / C; }
+  function xTrueM(p) { return p.D * deltaRad(p); }
+
+  function gauss() {
+    let u = 0;
+    while (u === 0) u = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
+  }
+
+  function fmtKms(c) {
+    return (c / 1000).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
+  function fmtMm(mm) {
+    return mm < 1 ? mm.toFixed(3) + ' mm' : mm.toFixed(2) + ' mm';
+  }
+
+  function capture(k) {
+    const p = P();
+    const x0 = xTrueM(p);
+    for (let i = 0; i < k; i++) {
+      const xm = x0 + gauss() * p.sig / 1000; // noise given in mm
+      if (xm <= 0) continue;
+      readings.push({ c: 4 * (2 * Math.PI * p.f) * p.L * p.D / xm, x: xm * 1000 });
+    }
+    refresh();
+  }
+
+  function stats() {
+    const n = readings.length;
+    if (!n) return null;
+    const cs = readings.map(r => r.c);
+    const mean = cs.reduce((a, b) => a + b, 0) / n;
+    let sd = 0;
+    if (n > 1) sd = Math.sqrt(cs.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (n - 1));
+    return { n, mean, sd, se: n > 1 ? sd / Math.sqrt(n) : NaN };
+  }
+
+  function isBlind(s) {
+    return $('blind').checked && (!s || s.n < 20);
+  }
+
+  function refresh() {
+    const p = P();
+    const x0 = xTrueM(p) * 1000; // mm
+    const d = deltaRad(p);
+    const s = stats();
+    const blind = isBlind(s);
+
+    $('fOut').textContent = p.f + ' rev/s';
+    $('LOut').textContent = p.L + ' m';
+    $('DOut').textContent = p.D.toFixed(1) + ' m';
+    $('sigOut').textContent = p.sig.toFixed(3) + ' mm';
+
+    $('sShift').textContent = fmtMm(x0);
+    $('sDelta').textContent = (d * 1e6).toFixed(1) + ' µrad';
+    $('sSens').textContent = (x0 * 10).toFixed(1) + ' µm';
+    $('sN').textContent = s ? s.n : '0';
+
+    if (!s) {
+      $('sC').textContent = '—';
+      $('sSE').textContent = '—';
+      $('sErr').textContent = '—';
+    } else {
+      $('sC').textContent = blind ? 'hidden' : fmtKms(s.mean) + ' km/s';
+      $('sSE').textContent = isNaN(s.se) ? 'needs 2+ readings' : '± ' + fmtKms(s.se) + ' km/s';
+      $('sErr').textContent = blind ? 'hidden' : ((s.mean - C) / C * 100).toFixed(4) + ' %';
+    }
+
+    const tbody = $('rows');
+    tbody.textContent = '';
+    readings.slice(-8).reverse().forEach((r, i, arr) => {
+      const idx = readings.length - i;
+      const tr = document.createElement('tr');
+      const err = blind ? '—' : ((r.c - C) / C * 100).toFixed(3) + ' %';
+      [String(idx), r.x.toFixed(3), fmtKms(r.c), err].forEach(txt => {
+        const td = document.createElement('td');
+        td.textContent = txt;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    $('emptyNote').hidden = readings.length > 0;
+  }
+
+  function prep(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, r.width, r.height);
+    return { g, w: r.width, h: r.height };
+  }
+
+  function col() {
+    const s = getComputedStyle(document.documentElement);
+    const v = n => s.getPropertyValue(n).trim();
+    return { fg: v('--fg'), muted: v('--muted'), line: v('--line'), accent: v('--accent'), beam: v('--beam'), ok: v('--ok'), bad: v('--bad') };
+  }
+
+  function polyLen(pts) {
+    let t = 0;
+    for (let i = 0; i < pts.length - 1; i++) t += Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    return t;
+  }
+  function along(pts, dist) {
+    let d = dist;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const L = Math.hypot(b.x - a.x, b.y - a.y);
+      if (d <= L || i === pts.length - 2) {
+        const t = L ? Math.min(1, d / L) : 0;
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      }
+      d -= L;
+    }
+    return pts[pts.length - 1];
+  }
+
+  function drawSchematic(now) {
+    const { g, w, h } = prep($('schem'));
+    const c = col();
+    const p = P();
+    const d = deltaRad(p);
+    const draw = Math.min(0.35, d * 400); // drawn deflection angle, radians
+    const N = d > 0 ? draw / d : 0;
+    $('exagNote').textContent = 'Deflection drawn ×' + Math.round(N).toLocaleString('en-US');
+
+    const midY = h / 2;
+    const screenX = 28;
+    const mirrorX = Math.max(110, w * 0.2);
+    const farX = w - 30;
+    const screenY = midY - (mirrorX - screenX) * Math.tan(draw);
+
+    // Light track
+    g.strokeStyle = c.line; g.lineWidth = 1; g.setLineDash([3, 4]);
+    g.beginPath(); g.moveTo(screenX, midY); g.lineTo(farX, midY); g.stroke();
+    g.setLineDash([]);
+
+    // Screen
+    g.strokeStyle = c.muted; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(screenX, midY - 70); g.lineTo(screenX, midY + 70); g.stroke();
+
+    // Undeflected reference spot
+    g.lineWidth = 1.5;
+    g.beginPath(); g.arc(screenX, midY, 4, 0, 2 * Math.PI); g.stroke();
+
+    // Deflected spot
+    g.fillStyle = c.beam;
+    g.beginPath(); g.arc(screenX, screenY, 5, 0, 2 * Math.PI); g.fill();
+
+    // Far mirror
+    g.strokeStyle = c.fg; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(farX, midY - 40); g.lineTo(farX, midY + 40); g.stroke();
+
+    // Rotating mirror, shown at its mid-flight orientation
+    g.save();
+    g.translate(mirrorX, midY);
+    g.rotate(draw / 2);
+    g.fillStyle = c.fg;
+    // Hexagonal mirror: six flat faces; the highlighted face is the one reflecting the beam
+    const R = 24;
+    g.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = Math.PI / 6 + k * Math.PI / 3;
+      const vx = R * Math.cos(a), vy = R * Math.sin(a);
+      if (k === 0) g.moveTo(vx, vy); else g.lineTo(vx, vy);
+    }
+    g.closePath();
+    g.fillStyle = c.line;
+    g.fill();
+    g.strokeStyle = c.fg; g.lineWidth = 1.5;
+    g.stroke();
+    g.beginPath();
+    g.moveTo(R * Math.cos(-Math.PI / 6), R * Math.sin(-Math.PI / 6));
+    g.lineTo(R * Math.cos(Math.PI / 6), R * Math.sin(Math.PI / 6));
+    g.strokeStyle = c.beam; g.lineWidth = 3.5;
+    g.stroke();
+    g.beginPath(); g.arc(0, 0, 3, 0, 2 * Math.PI); g.fillStyle = c.fg; g.fill();
+    g.restore();
+
+    // Light path: out to far mirror, back to rotating mirror, deflected to screen
+    const pts = [
+      { x: mirrorX, y: midY },
+      { x: farX, y: midY },
+      { x: mirrorX, y: midY },
+      { x: screenX, y: screenY }
+    ];
+    g.strokeStyle = c.beam; g.lineWidth = 2; g.globalAlpha = 0.35;
+    g.beginPath();
+    g.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+    g.stroke();
+    g.globalAlpha = 1;
+
+    // Animated photon
+    const total = polyLen(pts);
+    const s = ((now / 1000) * 0.35) % 1;
+    const q = along(pts, s * total);
+    g.fillStyle = c.beam;
+    g.beginPath(); g.arc(q.x, q.y, 4.5, 0, 2 * Math.PI); g.fill();
+
+    // Labels
+    g.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.textAlign = 'center';
+    g.fillText('screen', screenX, midY - 78);
+    g.fillText('hexagonal rotating mirror', mirrorX, midY + 62);
+    g.textAlign = 'right';
+    g.fillText('far mirror (L)', farX, midY - 48);
+    g.textAlign = 'left';
+    g.fillText('δ = ' + (d * 1e6).toFixed(1) + ' µrad', 12, h - 10);
+  }
+
+  function drawStrip() {
+    const { g, w, h } = prep($('strip'));
+    const c = col();
+    const s = stats();
+    const blind = isBlind(s);
+    const lo = C * 0.97, hi = C * 1.03;
+    const padL = 16, padR = 16;
+    const X = v => padL + (v - lo) / (hi - lo) * (w - padL - padR);
+    const axisY = h - 34;
+
+    // Shaded standard-error band
+    if (s && !blind && !isNaN(s.se)) {
+      g.fillStyle = c.accent; g.globalAlpha = 0.12;
+      g.fillRect(X(s.mean - s.se), 0, X(s.mean + s.se) - X(s.mean - s.se), axisY);
+      g.globalAlpha = 1;
+    }
+
+    // Axis and ticks
+    g.strokeStyle = c.line; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, axisY); g.lineTo(w - padR, axisY); g.stroke();
+    g.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted; g.textAlign = 'center';
+    [-0.03, -0.015, 0, 0.015, 0.03].forEach(k => {
+      const v = C * (1 + k), x = X(v);
+      g.beginPath(); g.moveTo(x, axisY); g.lineTo(x, axisY + 4); g.stroke();
+      g.fillText(fmtKms(v), x, axisY + 16);
+    });
+
+    // True value reference
+    if (!blind) {
+      g.strokeStyle = c.ok; g.setLineDash([4, 4]);
+      g.beginPath(); g.moveTo(X(C), 18); g.lineTo(X(C), axisY); g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = c.ok; g.fillText('true c', X(C), 12);
+    }
+
+    // Mean line
+    if (s) {
+      const mx = X(Math.min(hi, Math.max(lo, s.mean)));
+      g.strokeStyle = c.accent; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(mx, 18); g.lineTo(mx, axisY); g.stroke();
+      g.lineWidth = 1;
+    }
+
+    // Individual readings, deterministically jittered vertically
+    readings.forEach((r, i) => {
+      const jitter = ((i * 7919) % 97) / 97;
+      const y = 22 + jitter * (axisY - 46);
+      const off = r.c < lo || r.c > hi;
+      const x = X(Math.min(hi, Math.max(lo, r.c)));
+      g.fillStyle = off ? c.bad : c.accent;
+      g.globalAlpha = 0.75;
+      g.beginPath(); g.arc(x, y, 3.5, 0, 2 * Math.PI); g.fill();
+    });
+    g.globalAlpha = 1;
+    g.textAlign = 'left';
+    g.fillStyle = c.muted;
+    g.fillText('km/s', padL, h - 4);
+  }
+
+  function frame(t) {
+    drawSchematic(t);
+    drawStrip();
+    requestAnimationFrame(frame);
+  }
+
+  ['f', 'L', 'D', 'sig', 'blind'].forEach(id => $(id).addEventListener('input', refresh));
+  $('blind').addEventListener('change', refresh);
+  $('cap1').addEventListener('click', () => capture(1));
+  $('cap20').addEventListener('click', () => capture(20));
+  $('reset').addEventListener('click', () => { readings.length = 0; refresh(); });
+
+  refresh();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

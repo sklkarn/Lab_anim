@@ -1,0 +1,493 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>X-ray Wavelength Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Interactive X-ray diffraction lab for determining the wavelength of X-rays with Bragg's law. Choose a crystal, its plane spacing and the diffraction order, run an angular scan, find the diffraction peaks, and compute the wavelength of the Kα and Kβ lines. Also called Bragg diffraction lab or X-ray spectrometer simulation.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Spectrometer bench: controls on the left, scan and results on the right; stacks on narrow screens. */
+:root {
+  --bg: #eef2f5; --panel: #ffffff; --fg: #14202b; --muted: #5b6b7a; --line: #d3dce5;
+  --accent: #1f5fa8; --on-accent: #ffffff; --beam: #d9730d; --ok: #1e7a4c; --bad: #b4372b;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+    --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+  --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+  color-scheme: dark;
+}
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+.wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.head { margin-bottom: 20px; }
+.kicker { margin: 0 0 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0 0 8px; font-size: clamp(26px, 5vw, 36px); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
+h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.lede { margin: 0; max-width: 62ch; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+.bench { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.instruments { display: grid; gap: 16px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ph h2 { margin-bottom: 10px; }
+.field { display: grid; gap: 6px; margin-bottom: 16px; }
+.lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); }
+output { font-family: var(--mono); font-size: 13px; color: var(--fg); }
+input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+.group-l { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.seg { display: grid; gap: 0; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+.seg[data-cols="2"] { grid-template-columns: 1fr 1fr; }
+.seg[data-cols="3"] { grid-template-columns: 1fr 1fr 1fr; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 500; }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
+.presets button { padding: 7px 4px; font-size: 12px; }
+.presets button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.check { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+.check input { accent-color: var(--accent); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+button {
+  font: inherit; font-size: 13px; padding: 9px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
+button:disabled { opacity: .5; cursor: default; }
+button:hover:not(:disabled) { filter: brightness(1.05); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+canvas { display: block; width: 100%; max-width: 100%; }
+.scan { height: 260px; }
+.apparatus svg { display: block; width: 100%; height: auto; }
+.apparatus .ap-box { fill: var(--bg); stroke: var(--muted); stroke-width: .5; }
+.apparatus .ap-amber { fill: #fbeccc; stroke: #854F0B; stroke-width: .5; }
+.apparatus .ap-crystal { fill: var(--line); stroke: var(--muted); stroke-width: .5; }
+.apparatus .ap-title { fill: var(--fg); font: 500 14px var(--sans); }
+.apparatus .ap-sub { fill: var(--muted); font: 12px var(--sans); }
+.apparatus .ap-beam { stroke: #EF9F27; stroke-width: 2; }
+.apparatus .ap-leader { stroke: var(--muted); stroke-width: .5; stroke-dasharray: 3 3; }
+.note { margin: 10px 0 0; color: var(--muted); font-size: 12px; text-wrap: pretty; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.stat span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.stat b { display: block; margin-top: 4px; font-family: var(--mono); font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+th:first-child, td:first-child, th:nth-child(4), td:nth-child(4) { text-align: left; }
+.explain { margin-top: 16px; }
+.explain p { max-width: 68ch; margin: 0 0 10px; color: var(--fg); text-wrap: pretty; }
+.explain code { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+.explain ul { margin: 0; padding-left: 18px; max-width: 68ch; }
+.explain li { margin-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main class="wrap">
+  <header class="head">
+    <p class="kicker">X-ray diffraction</p>
+    <h1>X-ray Wavelength Lab</h1>
+    <p class="lede">Shine X-rays onto a crystal and they reflect strongly only at certain angles. Scan the angles, locate the peaks, and Bragg's law turns each peak angle into a wavelength.</p>
+  </header>
+
+  <div class="bench">
+    <aside class="panel" aria-label="Experiment controls">
+      <h2>Setup</h2>
+      <div class="group-l">X-ray source</div>
+      <div class="seg" data-cols="2" role="group" aria-label="X-ray source">
+        <button type="button" id="srcCu" data-src="cu" aria-pressed="true">Cu anode</button>
+        <button type="button" id="srcMo" data-src="mo" aria-pressed="false">Mo anode</button>
+      </div>
+      <div class="group-l">Crystal</div>
+      <div class="presets" role="group" aria-label="Crystal presets">
+        <button type="button" data-d="201.4" aria-pressed="true">LiF (200)</button>
+        <button type="button" data-d="282.0" aria-pressed="false">NaCl (200)</button>
+        <button type="button" data-d="313.5" aria-pressed="false">Si (111)</button>
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="d">Plane spacing, d</label><output id="dOut"></output></div>
+        <input type="range" id="d" min="100" max="400" step="0.1" value="201.4">
+      </div>
+      <div class="group-l">Diffraction order, n</div>
+      <div class="seg" data-cols="3" role="group" aria-label="Diffraction order">
+        <button type="button" data-n="1" aria-pressed="true">n = 1</button>
+        <button type="button" data-n="2" aria-pressed="false">n = 2</button>
+        <button type="button" data-n="3" aria-pressed="false">n = 3</button>
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="tc">Counting time per step</label><output id="tcOut"></output></div>
+        <input type="range" id="tc" min="0.2" max="5" step="0.1" value="1">
+      </div>
+      <label class="check"><input type="checkbox" id="showExp"> Show expected line positions</label>
+      <div class="row">
+        <button class="primary" id="run">Run scan</button>
+        <button id="clear">Clear</button>
+      </div>
+      <p class="note">Shorter counting time gives a faster scan with noisier peaks. Changing d or n after a scan recomputes the wavelengths from the same peak angles.</p>
+    </aside>
+
+    <section class="instruments">
+      <div class="panel apparatus">
+        <div class="ph">
+          <h2>Instrument</h2>
+          <span class="note" style="margin:0">Bragg X-ray spectrometer</span>
+        </div>
+        <svg viewBox="0 0 680 290" role="img">
+          <title>X-ray spectrometer instrument</title>
+          <desc>An X-ray tube sends a beam at a crystal mounted on a goniometer. A detector on an arm turning at twice the crystal angle records the diffracted beam.</desc>
+          <defs>
+            <marker id="arrowAp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </marker>
+          </defs>
+          <rect class="ap-amber" x="30" y="130" width="140" height="56" rx="8"/>
+          <text class="ap-title" x="100" y="152" text-anchor="middle" dominant-baseline="central">X-ray tube</text>
+          <text class="ap-sub" x="100" y="170" text-anchor="middle" dominant-baseline="central">Cu or Mo anode</text>
+          <line class="ap-beam" x1="170" y1="158" x2="342" y2="158" marker-end="url(#arrowAp)"/>
+          <text class="ap-sub" x="256" y="146" text-anchor="middle">X-ray beam</text>
+          <rect class="ap-box" x="250" y="40" width="120" height="50" rx="8"/>
+          <text class="ap-title" x="310" y="60" text-anchor="middle" dominant-baseline="central">Crystal</text>
+          <text class="ap-sub" x="310" y="78" text-anchor="middle" dominant-baseline="central">Plane spacing d</text>
+          <line class="ap-leader" x1="352" y1="90" x2="352" y2="130"/>
+          <rect class="ap-crystal" x="346" y="130" width="12" height="56" rx="2"/>
+          <line class="ap-beam" x1="358" y1="158" x2="478" y2="88" marker-end="url(#arrowAp)"/>
+          <rect class="ap-box" x="430" y="34" width="140" height="54" rx="8"/>
+          <text class="ap-title" x="500" y="54" text-anchor="middle" dominant-baseline="central">Detector</text>
+          <text class="ap-sub" x="500" y="72" text-anchor="middle" dominant-baseline="central">Arm turns at 2θ</text>
+          <line class="ap-leader" x1="352" y1="186" x2="352" y2="206"/>
+          <rect class="ap-box" x="282" y="206" width="152" height="46" rx="8"/>
+          <text class="ap-title" x="358" y="223" text-anchor="middle" dominant-baseline="central">Goniometer</text>
+          <text class="ap-sub" x="358" y="241" text-anchor="middle" dominant-baseline="central">Turns crystal by θ</text>
+        </svg>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <h2>Angular scan</h2>
+          <span class="note" style="margin:0">Detector angle θ, 5° to 60°</span>
+        </div>
+        <canvas id="scan" class="scan" role="img" aria-label="Plot of detected X-ray counts against angle, with diffraction peaks marked"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2>Results</h2>
+        <div class="stats">
+          <div class="stat"><span>Scan status</span><b id="rStatus">not run</b></div>
+          <div class="stat"><span>Peaks found</span><b id="rPeaks">0</b></div>
+          <div class="stat"><span>Strongest peak θ</span><b id="rTh">—</b></div>
+          <div class="stat"><span>Wavelength λ = 2d sinθ / n</span><b id="rLam">—</b></div>
+          <div class="stat"><span>Nearest known line</span><b id="rLine">—</b></div>
+          <div class="stat"><span>Error vs known line</span><b id="rErr">—</b></div>
+        </div>
+      </div>
+
+      <div class="panel scroll">
+        <h2>Peaks</h2>
+        <table>
+          <thead><tr><th>Peak</th><th>θ (°)</th><th>λ (pm)</th><th>Nearest line</th><th>Error</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="note" id="emptyNote">No peaks yet. Run a scan to record counts across the angle range.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel explain">
+    <h2>The physics</h2>
+    <p>Atoms in a crystal sit on parallel planes separated by a spacing d. X-rays reflect off these planes, and the reflections reinforce only when <code>nλ = 2d sin θ</code>. This is Bragg's law, where θ is the glancing angle between the beam and the planes and n is the order of the reflection.</p>
+    <p>Knowing d from the crystal and measuring θ at a peak gives λ directly. An X-ray tube with a copper or molybdenum anode also emits characteristic lines: Cu Kα ≈ 154.2 pm and Kβ ≈ 139.2 pm; Mo Kα ≈ 71.1 pm and Kβ ≈ 63.2 pm.</p>
+    <ul>
+      <li>Using the wrong order n gives a wavelength that is off by a factor of n. Check which order is consistent with the known lines before trusting a result.</li>
+      <li>Peaks from higher orders can appear at larger angles. Make sure each peak is assigned to the right order.</li>
+      <li>Shorter counting times make peak positions less precise. Longer counts reduce the noise.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const N = 221, TH0 = 5, DTH = 0.25; // scan from 5° to 60° in 0.25° steps
+  let src = 'cu';
+  let order = 1;
+  let scanParams = null;   // settings in force when the scan was started
+  let scanData = null;     // counts per step
+  let scanPos = 0;
+  let scanning = false;
+  let peaks = [];          // raw peaks: { th (°), h (counts) }
+
+  function P() {
+    return { src, d: +$('d').value, n: order, t: +$('tc').value };
+  }
+
+  function lines(s) {
+    return s === 'cu'
+      ? [{ name: 'Kα', lam: 154.18, amp: 2000 }, { name: 'Kβ', lam: 139.22, amp: 300 }]
+      : [{ name: 'Kα', lam: 71.07, amp: 2000 }, { name: 'Kβ', lam: 63.23, amp: 300 }];
+  }
+
+  // Every line and order that falls inside the scanned angle range
+  function candidates(p) {
+    const out = [];
+    for (let n = 1; n <= 3; n++) {
+      for (const L of lines(p.src)) {
+        const s = n * L.lam / (2 * p.d);
+        if (s > 1) continue;
+        const th = Math.asin(s) * 180 / Math.PI;
+        if (th >= TH0 && th <= 60) out.push({ label: 'n=' + n + ' ' + L.name, th, lam: L.lam, amp: L.amp });
+      }
+    }
+    return out;
+  }
+
+  function rate(th, cands) {
+    let r = 20; // background counts per unit time
+    for (const c of cands) {
+      const z = (th - c.th) / 0.4;
+      r += c.amp * Math.exp(-0.5 * z * z);
+    }
+    return r;
+  }
+
+  function gauss() {
+    let u = 0;
+    while (u === 0) u = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
+  }
+
+  function startScan() {
+    const p = P();
+    scanParams = { ...p, cands: candidates(p) };
+    scanData = new Array(N).fill(0);
+    scanPos = 0;
+    scanning = true;
+    peaks = [];
+    refresh();
+  }
+
+  function stepScan() {
+    if (!scanning) return;
+    for (let k = 0; k < 6 && scanPos < N; k++) {
+      const th = TH0 + DTH * scanPos;
+      const m = rate(th, scanParams.cands) * scanParams.t;
+      scanData[scanPos] = Math.max(0, m + gauss() * Math.sqrt(m));
+      scanPos++;
+    }
+    if (scanPos >= N) {
+      scanning = false;
+      peaks = findPeaks(scanData);
+      refresh();
+    }
+  }
+
+  function findPeaks(y) {
+    const sorted = [...y].sort((a, b) => a - b);
+    const med = sorted[Math.floor(N / 2)];
+    const mx = sorted[N - 1];
+    const thr = med + Math.max(6 * Math.sqrt(med + 1), 0.1 * (mx - med));
+    const raw = [];
+    for (let i = 3; i < N - 3; i++) {
+      const v = y[i];
+      if (v < thr) continue;
+      let isMax = true;
+      for (let j = i - 3; j <= i + 3; j++) {
+        if (j !== i && y[j] > v) { isMax = false; break; }
+      }
+      if (isMax) raw.push(i);
+    }
+    const out = raw.map(i => {
+      const a = y[i - 1], b = y[i], c = y[i + 1];
+      const den = a - 2 * b + c;
+      const off = den !== 0 ? 0.5 * (a - c) / den : 0;
+      return { th: TH0 + DTH * (i + off), h: b };
+    });
+    out.sort((a, b) => b.h - a.h);
+    return out.slice(0, 6);
+  }
+
+  // Peaks with wavelengths and line matches, using the current settings
+  function peakRows(p) {
+    const cands = candidates(p);
+    return peaks.map(pk => {
+      const lam = 2 * p.d * Math.sin(pk.th * Math.PI / 180) / p.n;
+      let best = null, bd = Infinity;
+      for (const c of cands) {
+        const dd = Math.abs(c.th - pk.th);
+        if (dd < bd) { bd = dd; best = c; }
+      }
+      if (bd > 1.5) best = null;
+      const err = best ? (lam - best.lam) / best.lam * 100 : NaN;
+      return { th: pk.th, lam, line: best ? best.label : '—', err };
+    });
+  }
+
+  function refresh() {
+    const p = P();
+    $('dOut').textContent = p.d.toFixed(1) + ' pm';
+    $('tcOut').textContent = p.t.toFixed(1) + ' s/step';
+    document.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.src === src)));
+    document.querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === order)));
+    document.querySelectorAll('[data-d]').forEach(b => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.d - p.d) < 0.05)));
+    $('run').disabled = scanning;
+    $('run').textContent = scanning ? 'Scanning…' : 'Run scan';
+
+    const rows = peakRows(p);
+    $('rPeaks').textContent = scanData ? rows.length : '0';
+    if (scanning) {
+      $('rStatus').textContent = Math.round(scanPos / N * 100) + '%';
+    } else {
+      $('rStatus').textContent = scanData ? 'complete' : 'not run';
+    }
+
+    if (rows.length) {
+      const s = rows[0];
+      $('rTh').textContent = s.th.toFixed(2) + '°';
+      $('rLam').textContent = s.lam.toFixed(2) + ' pm';
+      $('rLine').textContent = s.line;
+      $('rErr').textContent = isNaN(s.err) ? '—' : s.err.toFixed(2) + ' %';
+    } else {
+      $('rTh').textContent = '—';
+      $('rLam').textContent = '—';
+      $('rLine').textContent = '—';
+      $('rErr').textContent = '—';
+    }
+
+    const tbody = $('rows');
+    tbody.textContent = '';
+    rows.forEach((r, i) => {
+      const tr = document.createElement('tr');
+      [String(i + 1), r.th.toFixed(2), r.lam.toFixed(2), r.line, isNaN(r.err) ? '—' : r.err.toFixed(2) + ' %']
+        .forEach(txt => {
+          const td = document.createElement('td');
+          td.textContent = txt;
+          tr.appendChild(td);
+        });
+      tbody.appendChild(tr);
+    });
+    $('emptyNote').hidden = rows.length > 0 || scanning;
+    if (!scanData) $('emptyNote').hidden = false;
+  }
+
+  function prep(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, r.width, r.height);
+    return { g, w: r.width, h: r.height };
+  }
+
+  function col() {
+    const s = getComputedStyle(document.documentElement);
+    const v = n => s.getPropertyValue(n).trim();
+    return { fg: v('--fg'), muted: v('--muted'), line: v('--line'), accent: v('--accent'), beam: v('--beam') };
+  }
+
+  function drawScan() {
+    const { g, w, h } = prep($('scan'));
+    const c = col();
+    const padL = 44, padR = 14, padT = 14, padB = 30;
+    const X = th => padL + (th - TH0) / (60 - TH0) * (w - padL - padR);
+    const baseY = h - padB;
+
+    let ymax = 2400;
+    if (scanData) {
+      let mx = 0;
+      for (let i = 0; i < (scanning ? scanPos : N); i++) mx = Math.max(mx, scanData[i]);
+      ymax = Math.max(100, mx * 1.1);
+    }
+    const Y = v => padT + (1 - v / ymax) * (baseY - padT);
+
+    // Axes
+    g.strokeStyle = c.line; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, padT); g.lineTo(padL, baseY); g.lineTo(w - padR, baseY); g.stroke();
+    g.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.textAlign = 'center';
+    [10, 20, 30, 40, 50, 60].forEach(th => g.fillText(th + '°', X(th), baseY + 16));
+    g.textAlign = 'right';
+    g.fillText('0', padL - 6, baseY + 4);
+    g.fillText(Math.round(ymax) + '', padL - 6, padT + 8);
+
+    // Expected lines from the settings used in the scan
+    if ($('showExp').checked && scanParams) {
+      g.setLineDash([3, 4]); g.lineWidth = 1; g.strokeStyle = c.muted;
+      g.textAlign = 'left';
+      for (const cand of scanParams.cands) {
+        const x = X(cand.th);
+        g.beginPath(); g.moveTo(x, padT); g.lineTo(x, baseY); g.stroke();
+        g.fillText(cand.label, x + 3, padT + 10);
+      }
+      g.setLineDash([]);
+    }
+
+    if (!scanData) {
+      g.fillStyle = c.muted; g.textAlign = 'center';
+      g.fillText('Run a scan to record counts across the angle range', (padL + w - padR) / 2, (padT + baseY) / 2);
+      return;
+    }
+
+    // Counts
+    const count = scanning ? scanPos : N;
+    g.strokeStyle = c.accent; g.lineWidth = 1.5;
+    g.beginPath();
+    for (let i = 0; i < count; i++) {
+      const x = X(TH0 + DTH * i), y = Y(scanData[i]);
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.stroke();
+
+    // Peak markers
+    g.fillStyle = c.beam; g.textAlign = 'center';
+    peaks.forEach((pk, i) => {
+      const x = X(pk.th), y = Y(pk.h) - 8;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x - 4, y - 6); g.lineTo(x + 4, y - 6); g.closePath(); g.fill();
+      g.fillText(String(i + 1), x, y - 9);
+    });
+
+    // Detector cursor while scanning
+    if (scanning) {
+      const x = X(TH0 + DTH * scanPos);
+      g.setLineDash([4, 3]); g.strokeStyle = c.beam; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, padT); g.lineTo(x, baseY); g.stroke();
+      g.setLineDash([]);
+    }
+  }
+
+  function frame_() {
+    stepScan();
+    if (scanning) refresh();
+    drawScan();
+    requestAnimationFrame(frame_);
+  }
+
+  document.querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => { src = b.dataset.src; refresh(); }));
+  document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { order = +b.dataset.n; refresh(); }));
+  document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { $('d').value = b.dataset.d; refresh(); }));
+  ['d', 'tc'].forEach(id => $(id).addEventListener('input', refresh));
+  $('showExp').addEventListener('change', refresh);
+  $('run').addEventListener('click', () => { if (!scanning) startScan(); });
+  $('clear').addEventListener('click', () => {
+    scanning = false; scanData = null; scanParams = null; peaks = []; scanPos = 0;
+    refresh();
+  });
+
+  refresh();
+  requestAnimationFrame(frame_);
+})();
+</script>
+
+</body></html>

@@ -1,0 +1,420 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Compton Effect Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Interactive Compton scattering lab. Fire an X-ray photon at an electron, choose the scattering angle and incident wavelength, watch the scattered wavelength shift, and measure the Compton wavelength of the electron. Also called Compton scattering simulation or X-ray scattering experiment.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Scattering bench: controls on the left, diagram, spectrum and measurements on the right; stacks on narrow screens. */
+:root {
+  --bg: #eef2f5; --panel: #ffffff; --fg: #14202b; --muted: #5b6b7a; --line: #d3dce5;
+  --accent: #1f5fa8; --on-accent: #ffffff; --beam: #d9730d; --ok: #1e7a4c; --bad: #b4372b;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+    --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+  --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+  color-scheme: dark;
+}
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+.wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.head { margin-bottom: 20px; }
+.kicker { margin: 0 0 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0 0 8px; font-size: clamp(26px, 5vw, 36px); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
+h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.lede { margin: 0; max-width: 62ch; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+.bench { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.instruments { display: grid; gap: 16px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ph h2 { margin-bottom: 10px; }
+.field { display: grid; gap: 6px; margin-bottom: 16px; }
+.lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); }
+output { font-family: var(--mono); font-size: 13px; color: var(--fg); }
+input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
+.presets button { padding: 7px 4px; font-size: 12px; }
+.presets button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+button {
+  font: inherit; font-size: 13px; padding: 9px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
+button:hover { filter: brightness(1.05); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+canvas { display: block; width: 100%; max-width: 100%; }
+.diag { height: 240px; }
+.spec { height: 190px; }
+.note { margin: 10px 0 0; color: var(--muted); font-size: 12px; text-wrap: pretty; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.stat span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.stat b { display: block; margin-top: 4px; font-family: var(--mono); font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+th:first-child, td:first-child { text-align: left; }
+.explain { margin-top: 16px; }
+.explain p { max-width: 68ch; margin: 0 0 10px; color: var(--fg); text-wrap: pretty; }
+.explain code { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+.explain ul { margin: 0; padding-left: 18px; max-width: 68ch; }
+.explain li { margin-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main class="wrap">
+  <header class="head">
+    <p class="kicker">Quantum scattering</p>
+    <h1>Compton Effect Lab</h1>
+    <p class="lede">An X-ray photon striking a free electron comes back with a longer wavelength. The shift depends only on the scattering angle. Measure the shift at several angles and the Compton wavelength of the electron follows.</p>
+  </header>
+
+  <div class="bench">
+    <aside class="panel" aria-label="Experiment controls">
+      <h2>Setup</h2>
+      <div class="presets" role="group" aria-label="Source presets">
+        <button type="button" data-l="71.07" aria-pressed="true">Mo Kα</button>
+        <button type="button" data-l="154.1" aria-pressed="false">Cu Kα</button>
+        <button type="button" data-l="30" aria-pressed="false">30 pm</button>
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="l0">Incident wavelength, λ₀</label><output id="l0Out"></output></div>
+        <input type="range" id="l0" min="20" max="160" step="0.01" value="71.07">
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="th">Scattering angle, θ</label><output id="thOut"></output></div>
+        <input type="range" id="th" min="0" max="180" step="1" value="90">
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="sig">Spectrometer noise</label><output id="sigOut"></output></div>
+        <input type="range" id="sig" min="0" max="1" step="0.01" value="0.15">
+      </div>
+      <div class="row">
+        <button class="primary" id="m1">Measure 1</button>
+        <button id="m20">Measure 20</button>
+      </div>
+      <div class="row">
+        <button id="reset">Clear measurements</button>
+      </div>
+      <p class="note">Each measurement records the scattered wavelength at the chosen angle. Shifts are small near θ = 0°, so they are noisier there.</p>
+    </aside>
+
+    <section class="instruments">
+      <div class="panel">
+        <div class="ph">
+          <h2>Scattering geometry</h2>
+          <span class="note" style="margin:0">Arrow lengths show relative energy</span>
+        </div>
+        <canvas id="diag" class="diag" role="img" aria-label="Diagram of an incident photon scattering off an electron, with the scattered photon and recoiling electron"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2>Readouts</h2>
+        <div class="stats">
+          <div class="stat"><span>Shift, Δλ</span><b id="dl">—</b></div>
+          <div class="stat"><span>Scattered λ′</span><b id="lp">—</b></div>
+          <div class="stat"><span>Photon energy E₀</span><b id="E0">—</b></div>
+          <div class="stat"><span>Scattered energy E′</span><b id="Ep">—</b></div>
+          <div class="stat"><span>Electron recoil energy</span><b id="T">—</b></div>
+          <div class="stat"><span>Electron recoil angle φ</span><b id="phi">—</b></div>
+          <div class="stat"><span>Measurements</span><b id="n">0</b></div>
+          <div class="stat"><span>Measured λC</span><b id="lcm">—</b></div>
+          <div class="stat"><span>Error vs 2.4263 pm</span><b id="lcErr">—</b></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <h2>Spectrum</h2>
+          <span class="note" style="margin:0">Dots mark individual measurements</span>
+        </div>
+        <canvas id="spec" class="spec" role="img" aria-label="Spectrum showing the unshifted peak and the Compton-shifted peak, with measured points below"></canvas>
+      </div>
+
+      <div class="panel scroll">
+        <h2>Recent measurements</h2>
+        <table>
+          <thead><tr><th>#</th><th>λ′ (pm)</th><th>Δλ (pm)</th><th>λC est. (pm)</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="note" id="emptyNote">No measurements yet. Take one to see the scattered wavelength and the Compton wavelength it implies.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel explain">
+    <h2>The physics</h2>
+    <p>The wavelength shift is <code>Δλ = λC (1 − cos θ)</code>, where <code>λC = h / (mₑc) ≈ 2.4263 pm</code> is the Compton wavelength of the electron. Classical wave theory predicts no shift at all, so the effect shows that light also carries particle-like momentum.</p>
+    <p>Energy and momentum are conserved in the collision. The scattered photon has energy <code>E′ = E₀ / (1 + (E₀ / mₑc²)(1 − cos θ))</code>, and the difference goes into the electron's recoil energy.</p>
+    <ul>
+      <li>The shift is the same for every wavelength. What changes is the fraction of energy lost, which is largest for short wavelengths.</li>
+      <li>At θ = 0° nothing changes. At θ = 180° the shift is the largest possible, 2λC ≈ 4.85 pm.</li>
+      <li>Measuring Δλ at a large angle gives the best estimate of λC, because the denominator 1 − cos θ is largest there.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(function () {
+  const LC = 2.42631;        // Compton wavelength of the electron, pm
+  const MEC2 = 511.0;        // electron rest energy, keV
+  const $ = id => document.getElementById(id);
+  const readings = [];       // each: { l0, th (rad), lpm: measured λ′ in pm, est: λC estimate in pm }
+
+  function P() {
+    return { l0: +$('l0').value, th: +$('th').value, sig: +$('sig').value };
+  }
+  function rad(d) { return d * Math.PI / 180; }
+
+  function gauss() {
+    let u = 0;
+    while (u === 0) u = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
+  }
+
+  function derived(p) {
+    const t = rad(p.th);
+    const dl = LC * (1 - Math.cos(t));
+    const lp = p.l0 + dl;
+    const E0 = 1239.84 / p.l0;      // keV, wavelength in pm
+    const Ep = 1239.84 / lp;
+    const alpha = E0 / MEC2;
+    const phi = Math.atan2(Math.cos(t / 2), (1 + alpha) * Math.sin(t / 2)); // electron recoil angle
+    return { t, dl, lp, E0, Ep, T: E0 - Ep, alpha, phi };
+  }
+
+  function measure(k) {
+    const p = P();
+    const d = derived(p);
+    const denom = 1 - Math.cos(d.t);
+    for (let i = 0; i < k; i++) {
+      const lpm = d.lp + gauss() * p.sig;
+      const est = denom > 1e-6 ? (lpm - p.l0) / denom : NaN;
+      readings.push({ l0: p.l0, th: d.t, lpm, est });
+    }
+    refresh();
+  }
+
+  function stats() {
+    const ests = readings.map(r => r.est).filter(isFinite);
+    const n = ests.length;
+    if (!n) return null;
+    const mean = ests.reduce((a, b) => a + b, 0) / n;
+    let sd = 0;
+    if (n > 1) sd = Math.sqrt(ests.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (n - 1));
+    return { n, mean, se: n > 1 ? sd / Math.sqrt(n) : NaN };
+  }
+
+  function refresh() {
+    const p = P();
+    const d = derived(p);
+
+    $('l0Out').textContent = p.l0.toFixed(2) + ' pm';
+    $('thOut').textContent = p.th + '°';
+    $('sigOut').textContent = p.sig.toFixed(2) + ' pm';
+
+    $('dl').textContent = d.dl.toFixed(4) + ' pm';
+    $('lp').textContent = d.lp.toFixed(3) + ' pm';
+    $('E0').textContent = d.E0.toFixed(2) + ' keV';
+    $('Ep').textContent = d.Ep.toFixed(2) + ' keV';
+    $('T').textContent = d.T.toFixed(3) + ' keV';
+    $('phi').textContent = (d.phi * 180 / Math.PI).toFixed(1) + '°';
+
+    document.querySelectorAll('[data-l]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(Math.abs(+btn.dataset.l - p.l0) < 0.005));
+    });
+
+    const s = stats();
+    $('n').textContent = readings.length;
+    if (s) {
+      $('lcm').textContent = s.mean.toFixed(4) + ' pm' + (isNaN(s.se) ? '' : ' ± ' + s.se.toFixed(4));
+      $('lcErr').textContent = ((s.mean - LC) / LC * 100).toFixed(2) + ' %';
+    } else {
+      $('lcm').textContent = '—';
+      $('lcErr').textContent = '—';
+    }
+
+    const tbody = $('rows');
+    tbody.textContent = '';
+    readings.slice(-8).reverse().forEach((r, i) => {
+      const idx = readings.length - i;
+      const tr = document.createElement('tr');
+      const dl = r.lpm - r.l0;
+      [String(idx), r.lpm.toFixed(3), dl.toFixed(3), isFinite(r.est) ? r.est.toFixed(3) : '—']
+        .forEach(txt => {
+          const td = document.createElement('td');
+          td.textContent = txt;
+          tr.appendChild(td);
+        });
+      tbody.appendChild(tr);
+    });
+    $('emptyNote').hidden = readings.length > 0;
+  }
+
+  function prep(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, r.width, r.height);
+    return { g, w: r.width, h: r.height };
+  }
+
+  function col() {
+    const s = getComputedStyle(document.documentElement);
+    const v = n => s.getPropertyValue(n).trim();
+    return { fg: v('--fg'), muted: v('--muted'), line: v('--line'), accent: v('--accent'), beam: v('--beam'), ok: v('--ok') };
+  }
+
+  function arrow(g, x1, y1, x2, y2, head) {
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    g.beginPath();
+    g.moveTo(x2, y2);
+    g.lineTo(x2 - head * Math.cos(a - 0.4), y2 - head * Math.sin(a - 0.4));
+    g.lineTo(x2 - head * Math.cos(a + 0.4), y2 - head * Math.sin(a + 0.4));
+    g.closePath(); g.fill();
+  }
+
+  let phase = 0;
+  function drawDiagram(now) {
+    const { g, w, h } = prep($('diag'));
+    const c = col();
+    const p = P();
+    const d = derived(p);
+    const ox = w * 0.42, oy = h * 0.5;
+    const scale = Math.min(w, h) * 0.34;
+
+    g.font = '12px "IBM Plex Mono", ui-monospace, monospace';
+    g.textAlign = 'left';
+
+    // Incident photon from the left
+    g.strokeStyle = c.beam; g.fillStyle = c.beam; g.lineWidth = 2;
+    arrow(g, ox - scale, oy, ox - 6, oy, 9);
+    g.fillStyle = c.muted; g.fillText('incident photon, λ₀', ox - scale, oy - 10);
+
+    // Electron at rest at origin
+    g.fillStyle = c.fg;
+    g.beginPath(); g.arc(ox, oy, 6, 0, 2 * Math.PI); g.fill();
+    g.fillStyle = c.muted; g.fillText('electron', ox + 10, oy + 18);
+
+    // Scattered photon at angle θ above the axis
+    const pEnergyFrac = d.Ep / d.E0;
+    const lpLen = scale * (0.45 + 0.55 * pEnergyFrac);
+    const sx = ox + lpLen * Math.cos(d.t), sy = oy - lpLen * Math.sin(d.t);
+    g.strokeStyle = c.beam; g.fillStyle = c.beam; g.lineWidth = 2;
+    arrow(g, ox, oy, sx, sy, 9);
+    g.fillStyle = c.muted;
+    g.fillText('scattered, λ′', sx + 6, sy - 6);
+
+    // Recoiling electron, below the axis at angle φ
+    const T_frac = d.T / d.E0;
+    const eLen = scale * (0.3 + 0.7 * Math.min(1, Math.sqrt(T_frac * 4)));
+    const ex = ox + eLen * Math.cos(d.phi), ey = oy + eLen * Math.sin(d.phi);
+    g.strokeStyle = c.accent; g.fillStyle = c.accent; g.lineWidth = 2;
+    arrow(g, ox, oy, ex, ey, 9);
+    g.fillStyle = c.muted;
+    g.fillText('recoil electron', ex + 6, ey + 14);
+
+    // Angle label
+    g.fillStyle = c.muted;
+    g.fillText('θ = ' + p.th + '°', ox + 26, oy - 10);
+
+    // Animated photon along the scattered ray and electron along its own ray
+    const s = (now / 1000 * 0.35) % 1;
+    g.fillStyle = c.beam;
+    g.beginPath(); g.arc(ox + (sx - ox) * s, oy + (sy - oy) * s, 4, 0, 2 * Math.PI); g.fill();
+    g.fillStyle = c.accent;
+    g.beginPath(); g.arc(ox + (ex - ox) * s, oy + (ey - oy) * s, 4, 0, 2 * Math.PI); g.fill();
+  }
+
+  function drawSpectrum() {
+    const { g, w, h } = prep($('spec'));
+    const c = col();
+    const p = P();
+    const d = derived(p);
+    const padL = 16, padR = 16, padT = 14, padB = 30;
+    const lo = p.l0 - 1.5, hi = Math.max(d.lp, p.l0) + 1.5;
+    const X = v => padL + (v - lo) / (hi - lo) * (w - padL - padR);
+    const baseY = h - padB;
+    const peakH = h - padB - padT - 6;
+    const sigmaDraw = 0.12; // display width of each peak, pm
+
+    // Axis
+    g.strokeStyle = c.line; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, baseY); g.lineTo(w - padR, baseY); g.stroke();
+
+    // Peaks: unshifted at λ₀ and Compton-shifted at λ′
+    const peak = (mu, amp, color) => {
+      g.strokeStyle = color; g.fillStyle = color; g.lineWidth = 2;
+      g.beginPath();
+      for (let i = 0; i <= 240; i++) {
+        const v = lo + (hi - lo) * i / 240;
+        const y = baseY - amp * peakH * Math.exp(-0.5 * ((v - mu) / sigmaDraw) ** 2);
+        if (i === 0) g.moveTo(X(v), y); else g.lineTo(X(v), y);
+      }
+      g.stroke();
+    };
+    peak(p.l0, 1.0, c.muted);
+    if (d.dl > 0.01) peak(d.lp, 0.6, c.beam);
+
+    // Measured points along the baseline
+    readings.forEach((r, i) => {
+      const x = X(r.lpm);
+      const jitter = ((i * 7919) % 97) / 97;
+      g.fillStyle = c.accent; g.globalAlpha = 0.7;
+      g.beginPath(); g.arc(x, baseY + 8 + jitter * 8, 3, 0, 2 * Math.PI); g.fill();
+    });
+    g.globalAlpha = 1;
+
+    // Labels
+    g.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.textAlign = 'center';
+    g.fillText('λ₀', X(p.l0), baseY + 22);
+    if (d.dl > 0.01) g.fillText('λ′', X(d.lp), baseY + 22);
+    g.textAlign = 'right';
+    g.fillText(lo.toFixed(1) + ' pm', w - padR, h - 6);
+    g.textAlign = 'left';
+    g.fillText(hi.toFixed(1) + ' pm', padL, h - 6);
+    g.fillStyle = c.muted;
+  }
+
+  function frame_(now) {
+    drawDiagram(now);
+    drawSpectrum();
+    requestAnimationFrame(frame_);
+  }
+
+  ['l0', 'th', 'sig'].forEach(id => $(id).addEventListener('input', refresh));
+  document.querySelectorAll('[data-l]').forEach(btn => {
+    btn.addEventListener('click', () => { $('l0').value = btn.dataset.l; refresh(); });
+  });
+  $('m1').addEventListener('click', () => measure(1));
+  $('m20').addEventListener('click', () => measure(20));
+  $('reset').addEventListener('click', () => { readings.length = 0; refresh(); });
+
+  refresh();
+  requestAnimationFrame(frame_);
+})();
+</script>
+
+</body></html>
