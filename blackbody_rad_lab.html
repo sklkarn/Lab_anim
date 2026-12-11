@@ -1,0 +1,652 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Blackbody Radiation Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Interactive blackbody radiation lab. Set a source temperature, scan its spectrum from 100 to 3000 nm, find the peak wavelength and apply Wien's displacement law. Calibrate Wien's constant, check the Stefan-Boltzmann total, and determine the temperature of an unknown source. Also called Planck's law experiment or black body spectrum simulation.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Radiometer bench: controls on the left, source, spectrum, results and Wien plot on the right; stacks on narrow screens. */
+:root {
+  --bg: #eef2f5; --panel: #ffffff; --fg: #14202b; --muted: #5b6b7a; --line: #d3dce5;
+  --accent: #1f5fa8; --on-accent: #ffffff; --beam: #d9730d; --ok: #1e7a4c; --bad: #b4372b;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+    --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+  --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+  color-scheme: dark;
+}
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+.wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.head { margin-bottom: 20px; }
+.kicker { margin: 0 0 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0 0 8px; font-size: clamp(26px, 5vw, 36px); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
+h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.lede { margin: 0; max-width: 62ch; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+.bench { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.instruments { display: grid; gap: 16px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ph h2 { margin-bottom: 10px; }
+.field { display: grid; gap: 6px; margin-bottom: 16px; }
+.lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); }
+output { font-family: var(--mono); font-size: 13px; color: var(--fg); }
+input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+input[type="range"]:disabled { opacity: .5; }
+.group-l { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.seg { display: grid; gap: 0; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg[data-cols="2"] { grid-template-columns: 1fr 1fr; }
+.seg button { border: 0; border-radius: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 500; }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
+.presets button { padding: 7px 4px; font-family: var(--mono); font-size: 12px; }
+.presets button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+button {
+  font: inherit; font-size: 13px; padding: 9px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
+button:disabled { opacity: .5; cursor: default; }
+button:hover:not(:disabled) { filter: brightness(1.05); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+canvas { display: block; width: 100%; max-width: 100%; }
+.src { height: 140px; }
+.spec { height: 280px; }
+.cal { height: 200px; }
+.note { margin: 10px 0 0; color: var(--muted); font-size: 12px; text-wrap: pretty; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.stat span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.stat b { display: block; margin-top: 4px; font-family: var(--mono); font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 12px; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+th:first-child, td:first-child { text-align: left; }
+.explain { margin-top: 16px; }
+.explain p { max-width: 68ch; margin: 0 0 10px; color: var(--fg); text-wrap: pretty; }
+.explain code { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+.explain ul { margin: 0; padding-left: 18px; max-width: 68ch; }
+.explain li { margin-bottom: 6px; }
+.procedure { margin-top: 16px; }
+.steps { margin: 0; padding-left: 22px; max-width: 68ch; }
+.steps li { margin-bottom: 10px; padding-left: 4px; text-wrap: pretty; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main class="wrap">
+  <header class="head">
+    <p class="kicker">Thermal radiation</p>
+    <h1>Blackbody Radiation Lab</h1>
+    <p class="lede">A hot body emits a continuous spectrum, and its peak moves to shorter wavelengths as it heats up. Measure the peak, apply Wien's displacement law to get the temperature, then check the total power against the Stefan–Boltzmann law.</p>
+  </header>
+
+  <div class="bench">
+    <aside class="panel" aria-label="Experiment controls">
+      <h2>Source</h2>
+      <div class="group-l">Source type</div>
+      <div class="seg" data-cols="2" role="group" aria-label="Source type">
+        <button type="button" data-mode="known" aria-pressed="true">Known temperature</button>
+        <button type="button" data-mode="unknown" aria-pressed="false">Unknown source</button>
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="T">Temperature, T</label><output id="TOut"></output></div>
+        <input type="range" id="T" min="2000" max="10000" step="50" value="5800">
+      </div>
+      <div class="presets" role="group" aria-label="Temperature presets">
+        <button type="button" data-t="3000" aria-pressed="false">3000 K</button>
+        <button type="button" data-t="5800" aria-pressed="true">5800 K</button>
+        <button type="button" data-t="10000" aria-pressed="false">10000 K</button>
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="noise">Detector noise</label><output id="noiseOut"></output></div>
+        <input type="range" id="noise" min="0" max="10" step="0.5" value="3">
+      </div>
+      <div class="row">
+        <button class="primary" id="run">Run scan</button>
+        <button id="clear">Clear scan</button>
+      </div>
+      <div class="row">
+        <button id="newUnk">New unknown source</button>
+        <button id="reveal">Reveal temperature</button>
+      </div>
+
+      <h2 style="margin-top:12px">Wien calibration</h2>
+      <div class="row">
+        <button id="recPk">Record peak</button>
+        <button id="clearCal">Clear calibration</button>
+      </div>
+      <p class="note">Each scan records the spectrum with the detector noise above. Spectral exitance is shown in kW m⁻² nm⁻¹. Unknown sources hide their temperature until you reveal it.</p>
+    </aside>
+
+    <section class="instruments">
+      <div class="panel">
+        <div class="ph">
+          <h2>Source</h2>
+          <span class="note" style="margin:0" id="srcNote">Known temperature</span>
+        </div>
+        <canvas id="src" class="src" role="img" aria-label="Glowing disc showing the colour of the blackbody at its temperature"></canvas>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <h2>Spectrum</h2>
+          <span class="note" style="margin:0">Spectral exitance, 100 to 3000 nm</span>
+        </div>
+        <canvas id="spec" class="spec" role="img" aria-label="Measured spectrum with the Planck curve and the peak wavelength marked"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2>Results</h2>
+        <div class="stats">
+          <div class="stat"><span>Scan status</span><b id="rStatus">not run</b></div>
+          <div class="stat"><span>Peak wavelength</span><b id="rPk">—</b></div>
+          <div class="stat"><span>T from Wien's law</span><b id="rTw">—</b></div>
+          <div class="stat"><span>Source temperature</span><b id="rT">—</b></div>
+          <div class="stat"><span>Error in T</span><b id="rErr">—</b></div>
+          <div class="stat"><span>Fitted Wien constant</span><b id="rB">—</b></div>
+          <div class="stat"><span>Fit error vs 2.898 × 10⁶ nm K</span><b id="rBErr">—</b></div>
+          <div class="stat"><span>Measured integral, 100–3000 nm</span><b id="rInt">—</b></div>
+          <div class="stat"><span>Measured ÷ model</span><b id="rRatio">—</b></div>
+        </div>
+      </div>
+
+      <div class="panel scroll">
+        <div class="ph">
+          <h2>Wien plot</h2>
+          <span class="note" style="margin:0">Peak wavelength against 10⁴ / T</span>
+        </div>
+        <canvas id="cal" class="cal" role="img" aria-label="Plot of peak wavelength against inverse temperature, with a line through the origin"></canvas>
+        <table>
+          <thead><tr><th>Standard</th><th>T (K)</th><th>λpeak (nm)</th><th>λT (nm K)</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="note" id="emptyNote">No standards yet. Scan a known temperature, then record its peak.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel explain">
+    <h2>The physics</h2>
+    <p>A blackbody emits spectral exitance <code>M(λ,T) = π · 2hc² / (λ⁵ (e^(hc/λkT) − 1))</code>. Its peak obeys Wien's displacement law, <code>λpeak · T = b</code>, with <code>b ≈ 2.898 × 10⁶ nm K</code>. A 5800 K source, close to the Sun's surface, therefore peaks near 500 nm.</p>
+    <p>Integrating over all wavelengths gives the Stefan–Boltzmann law, <code>M = σT⁴</code>, with <code>σ = 5.670 × 10⁻⁸ W m⁻² K⁻⁴</code>. The scan covers only 100 to 3000 nm, so it captures most of the power at high temperatures, but less at low ones.</p>
+    <ul>
+      <li>Hotter bodies emit more at every wavelength, and their peak shifts toward the ultraviolet.</li>
+      <li>Peak position is a more robust temperature measure than total power, because it does not depend on the detector's absolute calibration.</li>
+      <li>Detector noise moves the measured peak. Averaging several scans, or fitting a curve to the whole spectrum, reduces the scatter.</li>
+    </ul>
+  </section>
+
+  <section class="panel procedure">
+    <h2>Procedure</h2>
+    <ol class="steps">
+      <li><strong>Set a known source.</strong> Choose Known temperature, set T to 5800 K and detector noise to 3 %. Press Run scan and wait about 2 s.</li>
+      <li><strong>Read the peak.</strong> Note the peak wavelength in Results. Compare it with the Wien prediction, b / T, which the spectrum shows as a curve.</li>
+      <li><strong>Infer T from the peak.</strong> Compare T from Wien's law with the source temperature. The error should be a few percent or less.</li>
+      <li><strong>Build the Wien plot.</strong> Scan at 3000, 4000, 5000, 6000, 8000 and 10000 K, pressing Record peak after each scan. Record at least four temperatures.</li>
+      <li><strong>Fit Wien's constant.</strong> Read the fitted constant and its error against 2.898 × 10⁶ nm K. The fit is a line through the origin on the Wien plot.</li>
+      <li><strong>Check the total power.</strong> At one temperature, compare the measured integral with the model value. A ratio near 1 means the detector and noise model agree with Planck's law.</li>
+      <li><strong>Find an unknown source.</strong> Press New unknown source, then Run scan. Calculate T = 2.898 × 10⁶ / λpeak.</li>
+      <li><strong>Reveal and report.</strong> Press Reveal temperature and compute the error in your estimate. Report the fitted Wien constant, the error in T for each source, and how increasing the detector noise to 10 % changes the scatter in the peak.</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const H_P = 6.62607015e-34, C_L = 2.99792458e8, K_B = 1.380649e-23;
+  const B_WIEN = 2.897771955e6;     // nm K
+  const WL0 = 100, WL1 = 3000, STEP = 5;
+  const NPT = (WL1 - WL0) / STEP + 1;
+
+  let mode = 'known';
+  let hiddenT = null;
+  let scan = null;                  // { data, T, mode, noise } stored at scan start
+  let scanPos = 0;
+  let scanning = false;
+  let peak = null;                  // { lam, M }
+  let standards = [];               // { T, lam }
+  let revealed = false;
+
+  function gauss() {
+    let u = 0;
+    while (u === 0) u = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
+  }
+
+  // Spectral exitance in kW m⁻² nm⁻¹ (Planck's law, times π)
+  function planck(lamNm, Tk) {
+    const lam = lamNm * 1e-9;
+    const x = H_P * C_L / (lam * K_B * Tk);
+    const B = 2 * H_P * C_L * C_L / Math.pow(lam, 5) / (Math.exp(x) - 1);  // W sr⁻¹ m⁻³
+    return Math.PI * B * 1e-12;
+  }
+
+  // Integral of the model over the scanned range, in W m⁻²
+  function modelIntegral(Tk) {
+    let s = 0, prev = planck(WL0, Tk);
+    for (let l = WL0 + STEP; l <= WL1; l += STEP) {
+      const cur = planck(l, Tk);
+      s += 0.5 * (prev + cur) * STEP;
+      prev = cur;
+    }
+    return s * 1000;
+  }
+
+  function measuredIntegral() {
+    let s = 0;
+    for (let i = 0; i < NPT - 1; i++) s += 0.5 * (scan.data[i] + scan.data[i + 1]) * STEP;
+    return s * 1000;
+  }
+
+  // Approximate RGB colour of a visible wavelength, 0 to 255
+  function wlToRGB(wl) {
+    let r = 0, g = 0, b = 0;
+    if (wl >= 380 && wl < 440) { r = -(wl - 440) / 60; b = 1; }
+    else if (wl < 490) { g = (wl - 440) / 50; b = 1; }
+    else if (wl < 510) { g = 1; b = -(wl - 510) / 20; }
+    else if (wl < 580) { r = (wl - 510) / 70; g = 1; }
+    else if (wl < 645) { r = 1; g = -(wl - 645) / 65; }
+    else { r = 1; }
+    let f = 1;
+    if (wl >= 380 && wl < 420) f = 0.3 + 0.7 * (wl - 380) / 40;
+    else if (wl > 700) f = 0.3 + 0.7 * (750 - wl) / 50;
+    return [r, g, b].map(v => Math.round(255 * Math.pow(Math.max(0, v * f), 0.8)));
+  }
+
+  // Hue of the blackbody's visible light (brightness normalised away)
+  function blackbodyRGB(Tk) {
+    let R = 0, G = 0, Bl = 0;
+    for (let l = 380; l <= 750; l += 5) {
+      const [r, g, b] = wlToRGB(l);
+      const m = planck(l, Tk);
+      R += r * m; G += g * m; Bl += b * m;
+    }
+    const mx = Math.max(R, G, Bl) || 1;
+    return [R, G, Bl].map(v => Math.round(255 * v / mx));
+  }
+
+  function T() { return +$('T').value; }
+  function noiseFrac() { return +$('noise').value / 100; }
+
+  function startScan() {
+    const srcT = mode === 'known' ? T() : hiddenT;
+    scan = { data: new Float64Array(NPT), T: srcT, mode, noise: noiseFrac() };
+    scanPos = 0;
+    scanning = true;
+    peak = null;
+    refresh();
+  }
+
+  function stepScan() {
+    if (!scanning) return;
+    for (let k = 0; k < 6 && scanPos < NPT; k++) {
+      const lam = WL0 + scanPos * STEP;
+      const m = planck(lam, scan.T);
+      scan.data[scanPos] = Math.max(0, m * (1 + gauss() * scan.noise));
+      scanPos++;
+    }
+    if (scanPos >= NPT) {
+      scanning = false;
+      peak = findPeak(scan.data);
+      refresh();
+    } else {
+      renderStats();
+    }
+  }
+
+  // Maximum with parabolic interpolation between samples
+  function findPeak(y) {
+    let i = 1;
+    for (let j = 1; j < NPT - 1; j++) if (y[j] > y[i]) i = j;
+    const y0 = y[i - 1], y1 = y[i], y2 = y[i + 1];
+    const den = y0 - 2 * y1 + y2;
+    const off = den !== 0 ? 0.5 * (y0 - y2) / den : 0;
+    return { lam: WL0 + (i + off) * STEP, M: y1 - 0.25 * (y0 - y2) * off };
+  }
+
+  function recordPeak() {
+    if (!scan || !peak || scanning || scan.mode !== 'known') return;
+    standards.push({ T: scan.T, lam: peak.lam });
+    refresh();
+  }
+
+  // Least-squares slope of λ against 1/T through the origin: b = Σ(x·λ) / Σ(x²), x = 1/T
+  function fitB() {
+    if (!standards.length) return null;
+    let sxy = 0, sxx = 0;
+    for (const s of standards) {
+      const x = 1 / s.T;
+      sxy += x * s.lam;
+      sxx += x * x;
+    }
+    return sxy / sxx;
+  }
+
+  function newUnknown() {
+    hiddenT = 3000 + 50 * Math.round(Math.random() * 100);
+    scan = null; peak = null; scanPos = 0; revealed = false;
+    refresh();
+  }
+
+  function revealT() {
+    if (!scan || scanning || scan.mode !== 'unknown') return;
+    revealed = true;
+    refresh();
+  }
+
+  function setMode(m) {
+    mode = m;
+    if (m === 'unknown' && hiddenT === null) hiddenT = 3000 + 50 * Math.round(Math.random() * 100);
+    refresh();
+  }
+
+  function renderStats() {
+    $('rStatus').textContent = scanning ? Math.round(scanPos / NPT * 100) + '%' : (scan ? 'complete' : 'not run');
+
+    const done = peak && !scanning;
+    $('rPk').textContent = done ? peak.lam.toFixed(1) + ' nm' : '—';
+
+    const Tw = done ? B_WIEN / peak.lam : null;
+    $('rTw').textContent = Tw ? Math.round(Tw) + ' K' : '—';
+
+    if (scan && scan.mode === 'known') $('rT').textContent = scan.T + ' K';
+    else if (scan && scan.mode === 'unknown') $('rT').textContent = revealed ? hiddenT + ' K' : 'hidden';
+    else $('rT').textContent = '—';
+
+    if (Tw && scan) {
+      if (scan.mode === 'known') {
+        $('rErr').textContent = ((Tw - scan.T) / scan.T * 100).toFixed(1) + ' %';
+      } else if (revealed) {
+        $('rErr').textContent = ((Tw - hiddenT) / hiddenT * 100).toFixed(1) + ' %';
+      } else {
+        $('rErr').textContent = 'hidden';
+      }
+    } else {
+      $('rErr').textContent = '—';
+    }
+
+    const b = fitB();
+    $('rB').textContent = b ? (b / 1e6).toFixed(4) + ' × 10⁶ nm K (' + standards.length + ')' : '—';
+    $('rBErr').textContent = b ? ((b - B_WIEN) / B_WIEN * 100).toFixed(2) + ' %' : '—';
+
+    if (done) {
+      $('rInt').textContent = measuredIntegral().toExponential(3) + ' W m⁻²';
+    } else {
+      $('rInt').textContent = '—';
+    }
+
+    if (done && scan.mode === 'known') {
+      $('rRatio').textContent = (measuredIntegral() / modelIntegral(scan.T)).toFixed(3);
+    } else {
+      $('rRatio').textContent = '—';
+    }
+  }
+
+  function renderTable() {
+    const tbody = $('rows');
+    tbody.textContent = '';
+    standards.forEach((s, i) => {
+      const tr = document.createElement('tr');
+      [String(i + 1), String(s.T), s.lam.toFixed(1), (s.lam * s.T).toFixed(0)].forEach(txt => {
+        const td = document.createElement('td');
+        td.textContent = txt;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    $('emptyNote').hidden = standards.length > 0;
+  }
+
+  function refresh() {
+    const known = mode === 'known';
+    $('TOut').textContent = known ? T() + ' K' : 'hidden';
+    $('T').disabled = !known;
+    document.querySelectorAll('[data-t]').forEach(b => {
+      b.disabled = !known;
+      b.setAttribute('aria-pressed', String(known && +b.dataset.t === T()));
+    });
+    document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    $('noiseOut').textContent = (+$('noise').value).toFixed(1) + ' %';
+    $('srcNote').textContent = known ? 'Known temperature' : 'Unknown source';
+
+    $('run').disabled = scanning;
+    $('run').textContent = scanning ? 'Scanning…' : 'Run scan';
+    $('clear').disabled = !scan || scanning;
+    $('recPk').disabled = !(scan && peak && !scanning && scan.mode === 'known');
+    $('reveal').disabled = !(scan && peak && !scanning && scan.mode === 'unknown' && !revealed);
+
+    renderStats();
+    renderTable();
+  }
+
+  function prep(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, r.width, r.height);
+    return { g, w: r.width, h: r.height };
+  }
+
+  function col() {
+    const s = getComputedStyle(document.documentElement);
+    const v = n => s.getPropertyValue(n).trim();
+    return { fg: v('--fg'), muted: v('--muted'), line: v('--line'), accent: v('--accent'), beam: v('--beam'), panel: v('--panel') };
+  }
+
+  function drawSource() {
+    const { g, w, h } = prep($('src'));
+    const c = col();
+    const known = mode === 'known';
+    const r = Math.min(h * 0.36, w * 0.14);
+    const cx = r + 24, cy = h / 2;
+
+    g.beginPath(); g.arc(cx, cy, r + 8, 0, 2 * Math.PI);
+    g.strokeStyle = c.line; g.lineWidth = 1; g.stroke();
+
+    g.beginPath(); g.arc(cx, cy, r, 0, 2 * Math.PI);
+    if (known) {
+      g.fillStyle = 'rgb(' + blackbodyRGB(T()).join(',') + ')';
+      g.fill();
+    } else {
+      g.fillStyle = c.muted; g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = c.muted; g.lineWidth = 1; g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]);
+    }
+
+    const tx = cx + r + 28;
+    g.textAlign = 'left';
+    g.font = '15px "IBM Plex Sans", system-ui, sans-serif';
+    g.fillStyle = c.fg;
+    g.fillText(known ? 'Blackbody at ' + T() + ' K' : 'Unknown source', tx, cy - 6);
+    g.font = '12px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.fillText(known ? 'Wien peak ' + (B_WIEN / T()).toFixed(0) + ' nm' : 'temperature hidden', tx, cy + 14);
+  }
+
+  function drawSpec() {
+    const { g, w, h } = prep($('spec'));
+    const c = col();
+    const padL = 52, padR = 16, padT = 14, padB = 40;
+    const baseY = h - padB;
+    const X = lam => padL + (lam - WL0) / (WL1 - WL0) * (w - padL - padR);
+
+    // Which temperature the theory curve uses
+    const theoryT = scan && scan.mode === 'known' ? scan.T : (mode === 'known' ? T() : null);
+
+    let amax = 0;
+    if (theoryT) {
+      for (let l = WL0; l <= WL1; l += STEP) amax = Math.max(amax, planck(l, theoryT));
+    }
+    if (scan) {
+      const n = scanning ? scanPos : NPT;
+      for (let i = 0; i < n; i++) amax = Math.max(amax, scan.data[i]);
+    }
+    amax = amax > 0 ? amax * 1.15 : 1;
+    const Y = a => padT + (1 - a / amax) * (baseY - padT);
+
+    // Visible band
+    g.fillStyle = c.line; g.globalAlpha = 0.3;
+    g.fillRect(X(380), padT, X(750) - X(380), baseY - padT);
+    g.globalAlpha = 1;
+
+    // Visible colour strip under the axis
+    for (let l = 380; l <= 750; l++) {
+      const [r, gg, b] = wlToRGB(l);
+      g.fillStyle = 'rgb(' + r + ',' + gg + ',' + b + ')';
+      g.fillRect(X(l), baseY + 4, Math.max(1, X(l + 1) - X(l)), 8);
+    }
+
+    g.strokeStyle = c.line; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, padT); g.lineTo(padL, baseY); g.lineTo(w - padR, baseY); g.stroke();
+
+    g.font = (w < 480 ? 10 : 11) + 'px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.textAlign = 'right';
+    for (let k = 0; k <= 4; k++) {
+      const a = amax * k / 4;
+      g.fillText(a.toFixed(amax < 10 ? 1 : 0), padL - 6, Y(a) + 4);
+    }
+    g.textAlign = 'center';
+    const ticks = w < 480 ? [100, 1000, 2000, 3000] : [100, 500, 1000, 1500, 2000, 2500, 3000];
+    ticks.forEach(l => g.fillText(l + '', X(l), h - 6));
+    g.textAlign = 'left';
+    g.fillText('kW m⁻² nm⁻¹', padL + 4, padT + 10);
+    g.textAlign = 'right';
+    g.fillText('λ (nm)', w - padR, padT + 10);
+
+    // Theory curve
+    if (theoryT) {
+      g.strokeStyle = c.accent; g.lineWidth = 1.8;
+      g.beginPath();
+      let first = true;
+      for (let l = WL0; l <= WL1; l += STEP) {
+        const x = X(l), y = Y(planck(l, theoryT));
+        if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+
+    // Measured points
+    if (scan) {
+      const n = scanning ? scanPos : NPT;
+      g.fillStyle = mode === 'known' ? c.beam : c.accent;
+      for (let i = 0; i < n; i++) {
+        g.beginPath(); g.arc(X(WL0 + i * STEP), Y(scan.data[i]), 2.2, 0, 2 * Math.PI); g.fill();
+      }
+    }
+
+    if (scanning) {
+      const x = X(WL0 + scanPos * STEP);
+      g.setLineDash([4, 3]); g.strokeStyle = c.beam; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, padT); g.lineTo(x, baseY); g.stroke();
+      g.setLineDash([]);
+    } else if (peak) {
+      const x = X(peak.lam), y = Y(peak.M);
+      g.setLineDash([3, 3]); g.strokeStyle = c.beam; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, baseY); g.stroke();
+      g.setLineDash([]);
+      g.beginPath(); g.arc(x, y, 4, 0, 2 * Math.PI); g.fillStyle = c.beam; g.fill();
+      const right = x > w / 2;
+      g.fillStyle = c.fg;
+      g.textAlign = right ? 'right' : 'left';
+      g.fillText('λpeak ' + peak.lam.toFixed(0) + ' nm', x + (right ? -8 : 8), Math.max(padT + 12, y - 8));
+    }
+  }
+
+  function drawCal() {
+    const { g, w, h } = prep($('cal'));
+    const c = col();
+    const padL = 44, padR = 16, padT = 12, padB = 30;
+    const xmax = Math.max(5.2, ...standards.map(s => 1e4 / s.T)) * 1.05;
+    const ymax = Math.max(1600, ...standards.map(s => s.lam)) * 1.05;
+    const X = v => padL + v / xmax * (w - padL - padR);
+    const Y = l => padT + (1 - l / ymax) * (h - padT - padB);
+    const baseY = h - padB;
+
+    g.strokeStyle = c.line; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, padT); g.lineTo(padL, baseY); g.lineTo(w - padR, baseY); g.stroke();
+
+    g.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.textAlign = 'right';
+    for (let k = 0; k <= 4; k++) {
+      const l = ymax * k / 4;
+      g.fillText(Math.round(l) + '', padL - 6, Y(l) + 4);
+    }
+    g.textAlign = 'center';
+    for (let v = 0; v <= 5; v++) if (v <= xmax) g.fillText(v + '', X(v), h - 8);
+    g.textAlign = 'left';
+    g.fillText('λpeak (nm)', padL + 4, padT + 10);
+    g.textAlign = 'right';
+    g.fillText('10⁴ / T (K⁻¹)', w - padR, h - 8 - 14);
+
+    // Ideal Wien line (dotted) and fitted line (solid)
+    const slopeIdeal = B_WIEN / 1e4;
+    g.setLineDash([3, 4]); g.strokeStyle = c.muted; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(xmax), Y(slopeIdeal * xmax)); g.stroke();
+    g.setLineDash([]);
+
+    const b = fitB();
+    if (b) {
+      const slope = b / 1e4;
+      g.strokeStyle = c.accent; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(xmax), Y(slope * xmax)); g.stroke();
+    }
+
+    standards.forEach(s => {
+      g.beginPath(); g.arc(X(1e4 / s.T), Y(s.lam), 4.5, 0, 2 * Math.PI);
+      g.fillStyle = c.beam; g.fill();
+    });
+  }
+
+  function frame() {
+    stepScan();
+    drawSource();
+    drawSpec();
+    drawCal();
+    requestAnimationFrame(frame);
+  }
+
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
+    if (mode !== 'known') return;
+    $('T').value = b.dataset.t;
+    refresh();
+  }));
+  ['T', 'noise'].forEach(id => $(id).addEventListener('input', refresh));
+  $('run').addEventListener('click', () => { if (!scanning) startScan(); });
+  $('clear').addEventListener('click', () => {
+    if (scanning) return;
+    scan = null; peak = null; scanPos = 0; revealed = false;
+    refresh();
+  });
+  $('newUnk').addEventListener('click', newUnknown);
+  $('reveal').addEventListener('click', revealT);
+  $('recPk').addEventListener('click', recordPeak);
+  $('clearCal').addEventListener('click', () => { standards = []; refresh(); });
+
+  refresh();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
