@@ -1,0 +1,653 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>UV-vis Absorption Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Interactive UV-vis spectrophotometer lab. Scan the absorbance of a dye from 200 to 1000 nm, find its wavelength of maximum absorption, and build a Beer-Lambert calibration to get the molar absorptivity. Choose methylene blue, rhodamine B, potassium permanganate or an unknown dye. Also called absorption spectroscopy lab or Beer-Lambert law experiment.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Spectrophotometer bench: controls on the left, light path, spectrum, results and calibration on the right; stacks on narrow screens. */
+:root {
+  --bg: #eef2f5; --panel: #ffffff; --fg: #14202b; --muted: #5b6b7a; --line: #d3dce5;
+  --accent: #1f5fa8; --on-accent: #ffffff; --beam: #d9730d; --ok: #1e7a4c; --bad: #b4372b;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+    --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1016; --panel: #121a23; --fg: #e4ebf2; --muted: #8fa0b2; --line: #26323f;
+  --accent: #7ab8ff; --on-accent: #0b1016; --beam: #ffb84d; --ok: #5fd394; --bad: #ff7a6b;
+  color-scheme: dark;
+}
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+.wrap {
+  max-width: 1100px; margin: 0 auto;
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.head { margin-bottom: 20px; }
+.kicker { margin: 0 0 6px; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0 0 8px; font-size: clamp(26px, 5vw, 36px); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
+h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.lede { margin: 0; max-width: 62ch; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+.bench { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.instruments { display: grid; gap: 16px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.panel + .panel h2 { margin-top: 0; }
+.ph { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ph h2 { margin-bottom: 10px; }
+.field { display: grid; gap: 6px; margin-bottom: 16px; }
+.lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); }
+output { font-family: var(--mono); font-size: 13px; color: var(--fg); }
+input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+input[type="range"]:disabled { opacity: .5; }
+.group-l { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.seg { display: grid; gap: 0; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg[data-cols="2"] { grid-template-columns: 1fr 1fr; }
+.seg button { border: 0; border-radius: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 500; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+button {
+  font: inherit; font-size: 13px; padding: 9px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
+button:disabled { opacity: .5; cursor: default; }
+button:hover:not(:disabled) { filter: brightness(1.05); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+canvas { display: block; width: 100%; max-width: 100%; }
+.inst { height: 200px; }
+.spec { height: 260px; }
+.cal { height: 200px; }
+.note { margin: 10px 0 0; color: var(--muted); font-size: 12px; text-wrap: pretty; }
+.warn { margin: 10px 0 0; color: var(--bad); font-size: 13px; text-wrap: pretty; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.stat span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.stat b { display: block; margin-top: 4px; font-family: var(--mono); font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 12px; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; }
+th:first-child, td:first-child { text-align: left; }
+.explain { margin-top: 16px; }
+.explain p { max-width: 68ch; margin: 0 0 10px; color: var(--fg); text-wrap: pretty; }
+.explain code { font-family: var(--mono); font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+.explain ul { margin: 0; padding-left: 18px; max-width: 68ch; }
+.explain li { margin-bottom: 6px; }
+.procedure { margin-top: 16px; }
+.steps { margin: 0; padding-left: 22px; max-width: 68ch; }
+.steps li { margin-bottom: 10px; padding-left: 4px; text-wrap: pretty; }
+.steps .set { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main class="wrap">
+  <header class="head">
+    <p class="kicker">Molecular spectroscopy</p>
+    <h1>UV-vis Absorption Lab</h1>
+    <p class="lede">A spectrophotometer sends light of one wavelength at a time through a solution and measures how much is absorbed. Scan the range to find the wavelength of maximum absorption, then use Beer–Lambert's law to find the molar absorptivity.</p>
+  </header>
+
+  <div class="bench">
+    <aside class="panel" aria-label="Experiment controls">
+      <h2>Sample</h2>
+      <div class="group-l">Dye</div>
+      <div class="seg" data-cols="2" role="group" aria-label="Dye">
+        <button type="button" data-dye="mb" aria-pressed="true">Methylene blue</button>
+        <button type="button" data-dye="rb" aria-pressed="false">Rhodamine B</button>
+        <button type="button" data-dye="kmno4" aria-pressed="false">KMnO₄</button>
+        <button type="button" data-dye="unk" aria-pressed="false">Unknown</button>
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="conc">Concentration, c</label><output id="concOut"></output></div>
+        <input type="range" id="conc" min="1" max="50" step="0.5" value="10">
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="path">Path length, l</label><output id="pathOut"></output></div>
+        <input type="range" id="path" min="0.1" max="1" step="0.05" value="1">
+      </div>
+      <div class="field">
+        <div class="lbl"><label for="slit">Slit width</label><output id="slitOut"></output></div>
+        <input type="range" id="slit" min="1" max="10" step="1" value="2">
+      </div>
+
+      <h2 style="margin-top:4px">Monochromator</h2>
+      <div class="field">
+        <div class="lbl"><label for="lam">Single wavelength, λ</label><output id="lamOut"></output></div>
+        <input type="range" id="lam" min="200" max="1000" step="1" value="550">
+      </div>
+
+      <div class="row">
+        <button class="primary" id="run">Run scan</button>
+        <button id="clear">Clear scan</button>
+      </div>
+
+      <h2 style="margin-top:12px">Calibration</h2>
+      <div class="row">
+        <button id="recStd">Record standard</button>
+        <button id="clearStd">Clear standards</button>
+      </div>
+      <p class="note" id="lockNote" hidden>Dye and path length are fixed while standards are recorded. Clear standards to change them.</p>
+      <p class="note">Spectra are corrected for the solvent, so the baseline reads zero. A wide slit lowers and flattens the peak but does not move λmax.</p>
+    </aside>
+
+    <section class="instruments">
+      <div class="panel">
+        <div class="ph">
+          <h2>Light path</h2>
+          <span class="note" style="margin:0" id="instNote">Single-wavelength reading</span>
+        </div>
+        <canvas id="inst" class="inst" role="img" aria-label="Schematic of the spectrophotometer: lamp, monochromator, sample cuvette and detector"></canvas>
+      </div>
+
+      <div class="panel">
+        <div class="ph">
+          <h2>Absorption spectrum</h2>
+          <span class="note" style="margin:0">Absorbance against wavelength, 200 to 1000 nm</span>
+        </div>
+        <canvas id="spec" class="spec" role="img" aria-label="Absorbance plotted against wavelength, with the peak marked"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2>Results</h2>
+        <div class="stats">
+          <div class="stat"><span>Scan status</span><b id="rStatus">not run</b></div>
+          <div class="stat"><span>λmax measured</span><b id="rLam">—</b></div>
+          <div class="stat"><span>Absorbance at λmax</span><b id="rA">—</b></div>
+          <div class="stat"><span>ε from one point</span><b id="rEps1">—</b></div>
+          <div class="stat"><span>ε from calibration</span><b id="rEpsCal">—</b></div>
+          <div class="stat"><span>Calibration R²</span><b id="rR2">—</b></div>
+          <div class="stat"><span>Reference λmax</span><b id="rRef">—</b></div>
+          <div class="stat"><span>λmax error</span><b id="rErr">—</b></div>
+          <div class="stat"><span>Reference ε</span><b id="rRefEps">—</b></div>
+        </div>
+        <p class="warn" id="warn" hidden>Absorbance above 1.5 is outside the linear range of Beer–Lambert's law. Lower the concentration or the path length.</p>
+      </div>
+
+      <div class="panel scroll">
+        <div class="ph">
+          <h2>Beer–Lambert calibration</h2>
+          <span class="note" style="margin:0">Absorbance at λmax against concentration</span>
+        </div>
+        <canvas id="cal" class="cal" role="img" aria-label="Plot of absorbance at the peak wavelength against concentration, with a straight-line fit"></canvas>
+        <table>
+          <thead><tr><th>Standard</th><th>c (µM)</th><th>A at λmax</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="note" id="emptyNote">No standards yet. Run a scan, then record standards at several concentrations.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel explain">
+    <h2>The physics</h2>
+    <p>A solution absorbs light according to Beer–Lambert's law, <code>A = ε·l·c</code>, where <code>ε</code> is the molar absorptivity in M⁻¹ cm⁻¹, <code>l</code> is the path length in cm, and <code>c</code> is the concentration in mol L⁻¹. Absorbance is <code>log₁₀(I₀/I)</code>, the logarithm of the light lost through the sample.</p>
+    <p>The absorbance depends on wavelength through ε(λ). Its largest value is at λmax, where the dye absorbs most strongly. Each dye has a characteristic λmax, which helps identify an unknown. The slope of absorbance against concentration at λmax gives ε through <code>ε = slope / l</code>.</p>
+    <ul>
+      <li>The linear fit holds only at moderate absorbance. Above about 1.5, stray light and detector limits make the reading unreliable.</li>
+      <li>Methylene blue absorbs red light and so looks blue, because the colour we see is the light that passes through.</li>
+      <li>A slit that is too wide averages over the peak and lowers its height. Narrow the slit to resolve the true peak shape.</li>
+    </ul>
+  </section>
+
+  <section class="panel procedure">
+    <h2>Procedure</h2>
+    <ol class="steps">
+      <li><strong>Set up the sample.</strong> Choose methylene blue, then set c = 10 µM, path length 1.00 cm and slit width 2 nm. <span class="set">Check that the cuvette shows the dye's blue colour.</span></li>
+      <li><strong>Scan the spectrum.</strong> Press Run scan and wait about 2 s for the arm to cross 200–1000 nm. The λmax marker appears when the scan finishes.</li>
+      <li><strong>Read λmax.</strong> Note the λmax and the absorbance at it in Results. For methylene blue, the measured value should lie within about 1 nm of the reference.</li>
+      <li><strong>Check the linear range.</strong> If the absorbance warning appears, lower the concentration or the path length until the peak is below 1.5.</li>
+      <li><strong>Get ε from one point.</strong> Take ε = A / (c·l) from Results. Use the concentration and path length of the scan, not the current sliders.</li>
+      <li><strong>Build the calibration.</strong> Set c to about 2, 5, 10, 20 and 40 µM in turn, pressing Record standard after each. The λmax from step 2 is reused, so you do not need to rescan. Record at least five standards.</li>
+      <li><strong>Get ε from the slope.</strong> Read ε from calibration and R². An R² close to 1 confirms that absorbance is proportional to concentration. Compare this value with the single-point ε.</li>
+      <li><strong>Find the unknown.</strong> Clear the standards, select Unknown, and repeat steps 2 to 7. Its reference values stay hidden, so compare your λmax with the three known dyes (methylene blue 664 nm, rhodamine B 554 nm, KMnO₄ 525 nm) to decide whether it matches any of them.</li>
+      <li><strong>Report.</strong> Give λmax, ε from calibration, R², and the difference from the reference λmax and ε for each dye you measured. Note the slit width, since it can change the peak height.</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const WL0 = 200, WL1 = 1000, NPT = 801;  // 1 nm steps
+  const NOISE = 0.003;                       // absorbance noise, 1σ
+  const DYES = {
+    mb:    { name: 'Methylene blue', lmax: 664, eps: 81600, sig: 22 },
+    rb:    { name: 'Rhodamine B', lmax: 554, eps: 106000, sig: 18 },
+    kmno4: { name: 'Potassium permanganate', lmax: 525, eps: 2450, sig: 40 },
+    unk:   { name: 'Unknown dye', lmax: 438, eps: 32000, sig: 30, hidden: true }
+  };
+
+  let dyeKey = 'mb';
+  let scan = null;        // { data, dye, cUM, l, slit } stored at scan start
+  let scanPos = 0;
+  let scanning = false;
+  let peak = null;        // { lam, A } from the finished scan
+  let standards = [];     // { cUM, A }
+  let sampleCol = [255, 255, 255];
+
+  function P() {
+    return {
+      dye: DYES[dyeKey],
+      cUM: +$('conc').value,
+      l: +$('path').value,
+      slit: +$('slit').value,
+      lam: +$('lam').value
+    };
+  }
+
+  // Molar absorptivity at a wavelength (Gaussian band)
+  function epsAt(d, lam) {
+    return d.eps * Math.exp(-0.5 * ((lam - d.lmax) / d.sig) ** 2);
+  }
+
+  // Absorbance at a wavelength, averaged over the slit width
+  function absModel(d, lam, cUM, l, slit) {
+    const n = 5;
+    let s = 0;
+    for (let k = 0; k < n; k++) s += epsAt(d, lam + (k - (n - 1) / 2) * slit / (n - 1));
+    return (s / n) * cUM * 1e-6 * l;
+  }
+
+  function gauss() {
+    let u = 0;
+    while (u === 0) u = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
+  }
+  function noisy(v) { return v + gauss() * NOISE; }
+
+  // Approximate RGB colour of a visible wavelength, 0 to 255
+  function wlToRGB(wl) {
+    let r = 0, g = 0, b = 0;
+    if (wl >= 380 && wl < 440) { r = -(wl - 440) / 60; b = 1; }
+    else if (wl < 490) { g = (wl - 440) / 50; b = 1; }
+    else if (wl < 510) { g = 1; b = -(wl - 510) / 20; }
+    else if (wl < 580) { r = (wl - 510) / 70; g = 1; }
+    else if (wl < 645) { r = 1; g = -(wl - 645) / 65; }
+    else { r = 1; }
+    let f = 1;
+    if (wl >= 380 && wl < 420) f = 0.3 + 0.7 * (wl - 380) / 40;
+    else if (wl > 700) f = 0.3 + 0.7 * (750 - wl) / 50;
+    return [r, g, b].map(v => Math.round(255 * Math.pow(Math.max(0, v * f), 0.8)));
+  }
+
+  // Colour of light transmitted through the sample, white-balanced to a blank
+  function transmittedColour(d, cUM, l, slit) {
+    let R = 0, G = 0, B = 0, WR = 0, WG = 0, WB = 0;
+    for (let lam = 380; lam <= 750; lam += 5) {
+      const [r, g, b] = wlToRGB(lam);
+      const T = Math.pow(10, -absModel(d, lam, cUM, l, slit));
+      R += r * T; G += g * T; B += b * T;
+      WR += r; WG += g; WB += b;
+    }
+    return [R / WR * 255, G / WG * 255, B / WB * 255].map(v => Math.max(0, Math.min(255, Math.round(v))));
+  }
+
+  function startScan() {
+    const p = P();
+    scan = { data: new Float64Array(NPT), dye: p.dye, cUM: p.cUM, l: p.l, slit: p.slit };
+    scanPos = 0;
+    scanning = true;
+    peak = null;
+    refresh();
+  }
+
+  function stepScan() {
+    if (!scanning) return;
+    for (let k = 0; k < 6 && scanPos < NPT; k++) {
+      const lam = WL0 + scanPos;
+      scan.data[scanPos] = noisy(absModel(scan.dye, lam, scan.cUM, scan.l, scan.slit));
+      scanPos++;
+    }
+    if (scanPos >= NPT) {
+      scanning = false;
+      peak = findPeak(scan.data);
+      refresh();
+    } else {
+      renderStats();
+    }
+  }
+
+  // Maximum with parabolic interpolation between 1 nm points
+  function findPeak(y) {
+    let i = 1;
+    for (let j = 1; j < NPT - 1; j++) if (y[j] > y[i]) i = j;
+    const y0 = y[i - 1], y1 = y[i], y2 = y[i + 1];
+    const den = y0 - 2 * y1 + y2;
+    const off = den !== 0 ? 0.5 * (y0 - y2) / den : 0;
+    return { lam: WL0 + i + off, A: y1 - 0.25 * (y0 - y2) * off };
+  }
+
+  function canRecord() {
+    if (!scan || !peak || scanning) return false;
+    const p = P();
+    return scan.dye === p.dye && scan.l === p.l && scan.slit === p.slit;
+  }
+
+  function recordStandard() {
+    if (!canRecord()) return;
+    const p = P();
+    standards.push({ cUM: p.cUM, A: noisy(absModel(scan.dye, peak.lam, p.cUM, p.l, p.slit)) });
+    refresh();
+  }
+
+  // Least-squares line A = m·c + b
+  function fitLine(pts) {
+    const n = pts.length;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const q of pts) { sx += q.cUM; sy += q.A; sxx += q.cUM * q.cUM; sxy += q.cUM * q.A; }
+    const den = n * sxx - sx * sx;
+    if (den === 0) return null;
+    const m = (n * sxy - sx * sy) / den;
+    const b = (sy - m * sx) / n;
+    const mean = sy / n;
+    let ssr = 0, sst = 0;
+    for (const q of pts) {
+      const e = q.A - (m * q.cUM + b);
+      ssr += e * e;
+      sst += (q.A - mean) ** 2;
+    }
+    return { m, b, r2: sst > 0 ? 1 - ssr / sst : 1 };
+  }
+
+  function fmtEps(v) { return Math.round(v).toLocaleString('en-US') + ' M⁻¹cm⁻¹'; }
+
+  function renderStats() {
+    const p = P();
+    $('rStatus').textContent = scanning ? Math.round(scanPos / NPT * 100) + '%' : (scan ? 'complete' : 'not run');
+
+    if (peak && scan) {
+      $('rLam').textContent = peak.lam.toFixed(1) + ' nm';
+      $('rA').textContent = peak.A.toFixed(3);
+      $('rEps1').textContent = fmtEps(peak.A * 1e6 / (scan.cUM * scan.l));
+    } else {
+      $('rLam').textContent = '—';
+      $('rA').textContent = '—';
+      $('rEps1').textContent = '—';
+    }
+
+    const f = standards.length >= 2 ? fitLine(standards) : null;
+    if (f) {
+      $('rEpsCal').textContent = fmtEps(f.m * 1e6 / p.l);
+      $('rR2').textContent = f.r2.toFixed(4);
+    } else {
+      $('rEpsCal').textContent = standards.length ? 'needs 2+ standards' : '—';
+      $('rR2').textContent = '—';
+    }
+
+    const d = scan ? scan.dye : null;
+    if (d && d.hidden) {
+      $('rRef').textContent = 'hidden';
+      $('rErr').textContent = 'hidden';
+      $('rRefEps').textContent = 'hidden';
+    } else if (d) {
+      $('rRef').textContent = d.lmax + ' nm';
+      $('rErr').textContent = peak && !scanning ? (peak.lam - d.lmax).toFixed(1) + ' nm' : '—';
+      $('rRefEps').textContent = fmtEps(d.eps);
+    } else {
+      $('rRef').textContent = '—';
+      $('rErr').textContent = '—';
+      $('rRefEps').textContent = '—';
+    }
+
+    $('warn').hidden = !(peak && !scanning && peak.A > 1.5);
+  }
+
+  function renderTable() {
+    const tbody = $('rows');
+    tbody.textContent = '';
+    standards.forEach((s, i) => {
+      const tr = document.createElement('tr');
+      [String(i + 1), s.cUM.toFixed(1), s.A.toFixed(3)].forEach(txt => {
+        const td = document.createElement('td');
+        td.textContent = txt;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    $('emptyNote').hidden = standards.length > 0;
+  }
+
+  function refresh() {
+    const p = P();
+    $('concOut').textContent = p.cUM.toFixed(1) + ' µM';
+    $('pathOut').textContent = p.l.toFixed(2) + ' cm';
+    $('slitOut').textContent = p.slit + ' nm';
+    $('lamOut').textContent = p.lam + ' nm';
+
+    const locked = standards.length > 0;
+    document.querySelectorAll('[data-dye]').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.dye === dyeKey));
+      b.disabled = locked;
+    });
+    $('path').disabled = locked;
+    $('lockNote').hidden = !locked;
+
+    $('run').disabled = scanning;
+    $('run').textContent = scanning ? 'Scanning…' : 'Run scan';
+    $('recStd').disabled = !canRecord();
+    $('clear').disabled = !scan || scanning;
+
+    sampleCol = transmittedColour(p.dye, p.cUM, p.l, p.slit);
+    renderStats();
+    renderTable();
+  }
+
+  function prep(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, r.width, r.height);
+    return { g, w: r.width, h: r.height };
+  }
+
+  function col() {
+    const s = getComputedStyle(document.documentElement);
+    const v = n => s.getPropertyValue(n).trim();
+    return { fg: v('--fg'), muted: v('--muted'), line: v('--line'), accent: v('--accent'), beam: v('--beam'), panel: v('--panel') };
+  }
+
+  function drawInst() {
+    const { g, w, h } = prep($('inst'));
+    const c = col();
+    const p = P();
+    const small = w < 480;
+    const cur = scanning && scan
+      ? { dye: scan.dye, cUM: scan.cUM, l: scan.l, slit: scan.slit }
+      : { dye: p.dye, cUM: p.cUM, l: p.l, slit: p.slit };
+    const lam = scanning ? WL0 + scanPos : p.lam;
+    const cy = 100;
+    const boxes = [
+      { x0: w * 0.04, x1: w * 0.17 },   // lamp
+      { x0: w * 0.26, x1: w * 0.40 },   // monochromator
+      { x0: w * 0.50, x1: w * 0.64 },   // sample
+      { x0: w * 0.78, x1: w * 0.96 }    // detector
+    ];
+
+    // Beam colour follows the wavelength; UV is shown as grey
+    const beam = lam >= 380 && lam <= 750 ? 'rgb(' + wlToRGB(lam).join(',') + ')' : c.muted;
+    g.strokeStyle = beam; g.lineWidth = 2.5;
+    for (let k = 0; k < 3; k++) {
+      g.beginPath(); g.moveTo(boxes[k].x1, cy); g.lineTo(boxes[k + 1].x0, cy); g.stroke();
+    }
+
+    boxes.forEach((b, k) => {
+      g.beginPath();
+      g.roundRect(b.x0, cy - 24, b.x1 - b.x0, 48, 8);
+      g.fillStyle = k === 2 ? 'rgb(' + sampleCol.join(',') + ')' : c.panel;
+      g.fill();
+      g.strokeStyle = c.muted; g.lineWidth = 1;
+      g.stroke();
+    });
+
+    const cx = boxes.map(b => (b.x0 + b.x1) / 2);
+    const A = absModel(cur.dye, lam, cur.cUM, cur.l, cur.slit);
+    g.font = (small ? 11 : 12) + 'px "IBM Plex Sans", system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillStyle = c.fg;
+    g.fillText('Lamp', cx[0], cy - 34);
+    g.fillText('Monochromator', cx[1], cy - 34);
+    g.fillText(cur.dye.name, cx[2], cy - 34);
+    g.fillText('Detector', cx[3], cy - 34);
+
+    g.font = (small ? 11 : 12) + 'px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.fillText('200–1000 nm', cx[0], cy + 44);
+    g.fillText('λ = ' + lam.toFixed(0) + ' nm', cx[1], cy + 44);
+    g.fillText(cur.cUM.toFixed(1) + ' µM, ' + cur.l.toFixed(2) + ' cm', cx[2], cy + 44);
+    g.fillText('A = ' + A.toFixed(3), cx[3], cy + 44);
+
+    $('instNote').textContent = scanning ? 'Scanning' : 'Single-wavelength reading';
+  }
+
+  function drawSpec() {
+    const { g, w, h } = prep($('spec'));
+    const c = col();
+    const padL = 44, padR = 16, padT = 14, padB = 40;
+    const X = lam => padL + (lam - WL0) / (WL1 - WL0) * (w - padL - padR);
+    const baseY = h - padB;
+
+    let amax = 1.2;
+    if (scan) {
+      const n = scanning ? scanPos : NPT;
+      let m = 0;
+      for (let i = 0; i < n; i++) m = Math.max(m, scan.data[i]);
+      amax = Math.max(0.2, Math.ceil(m * 1.15 * 10) / 10);
+    }
+    const Y = a => padT + (1 - a / amax) * (baseY - padT);
+
+    // Visible colour strip under the axis
+    for (let lam = 380; lam <= 750; lam++) {
+      const [r, gg, b] = wlToRGB(lam);
+      g.fillStyle = 'rgb(' + r + ',' + gg + ',' + b + ')';
+      g.fillRect(X(lam), baseY + 4, Math.max(1, X(lam + 1) - X(lam)), 8);
+    }
+
+    g.strokeStyle = c.line; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, padT); g.lineTo(padL, baseY); g.lineTo(w - padR, baseY); g.stroke();
+
+    g.font = (w < 480 ? 10 : 11) + 'px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.textAlign = 'right';
+    for (let k = 0; k <= 4; k++) {
+      const a = amax * k / 4;
+      g.fillText(a.toFixed(2), padL - 6, Y(a) + 4);
+    }
+    g.textAlign = 'center';
+    const tickStep = w < 480 ? 200 : 100;
+    for (let lam = 200; lam <= 1000; lam += tickStep) g.fillText(lam + '', X(lam), h - 6);
+    g.textAlign = 'left';
+    g.fillText('A', padL + 4, padT + 10);
+
+    if (scan) {
+      const n = scanning ? scanPos : NPT;
+      g.strokeStyle = c.accent; g.lineWidth = 1.8;
+      g.beginPath();
+      for (let i = 0; i < n; i++) {
+        const x = X(WL0 + i), y = Y(Math.max(0, scan.data[i]));
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+
+    if (scanning) {
+      const x = X(WL0 + scanPos);
+      g.setLineDash([4, 3]); g.strokeStyle = c.beam; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, padT); g.lineTo(x, baseY); g.stroke();
+      g.setLineDash([]);
+    } else if (peak) {
+      const x = X(peak.lam), y = Y(peak.A);
+      g.setLineDash([3, 3]); g.strokeStyle = c.beam; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, baseY); g.stroke();
+      g.setLineDash([]);
+      g.beginPath(); g.arc(x, y, 4, 0, 2 * Math.PI); g.fillStyle = c.beam; g.fill();
+      const right = x > w / 2;
+      g.fillStyle = c.fg;
+      g.textAlign = right ? 'right' : 'left';
+      g.fillText('λmax ' + peak.lam.toFixed(1) + ' nm', x + (right ? -8 : 8), Math.max(padT + 10, y - 8));
+    }
+  }
+
+  function drawCal() {
+    const { g, w, h } = prep($('cal'));
+    const c = col();
+    const padL = 44, padR = 16, padT = 12, padB = 30;
+    const cmax = Math.max(10, ...standards.map(s => s.cUM)) * 1.1;
+    const amax = Math.max(0.2, ...standards.map(s => s.A)) * 1.2;
+    const X = v => padL + v / cmax * (w - padL - padR);
+    const Y = a => padT + (1 - a / amax) * (h - padT - padB);
+    const baseY = h - padB;
+
+    g.strokeStyle = c.line; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, padT); g.lineTo(padL, baseY); g.lineTo(w - padR, baseY); g.stroke();
+
+    g.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    g.fillStyle = c.muted;
+    g.textAlign = 'right';
+    for (let k = 0; k <= 4; k++) {
+      const a = amax * k / 4;
+      g.fillText(a.toFixed(2), padL - 6, Y(a) + 4);
+    }
+    g.textAlign = 'center';
+    for (let k = 0; k <= 4; k++) {
+      const v = cmax * k / 4;
+      g.fillText(v.toFixed(0), X(v), h - 8);
+    }
+    g.textAlign = 'left';
+    g.fillText('A', padL + 4, padT + 10);
+    g.textAlign = 'right';
+    g.fillText('c (µM)', w - padR, h - 8 - 14);
+
+    const f = standards.length >= 2 ? fitLine(standards) : null;
+    if (f) {
+      g.setLineDash([4, 3]); g.strokeStyle = c.muted; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(X(0), Y(f.b)); g.lineTo(X(cmax), Y(f.m * cmax + f.b)); g.stroke();
+      g.setLineDash([]);
+    }
+
+    standards.forEach(s => {
+      g.beginPath(); g.arc(X(s.cUM), Y(s.A), 4.5, 0, 2 * Math.PI);
+      g.fillStyle = c.accent; g.fill();
+    });
+  }
+
+  function frame() {
+    stepScan();
+    drawInst();
+    drawSpec();
+    drawCal();
+    requestAnimationFrame(frame);
+  }
+
+  document.querySelectorAll('[data-dye]').forEach(b => b.addEventListener('click', () => {
+    if (standards.length) return;
+    dyeKey = b.dataset.dye;
+    refresh();
+  }));
+  ['conc', 'path', 'slit', 'lam'].forEach(id => $(id).addEventListener('input', refresh));
+  $('run').addEventListener('click', () => { if (!scanning) startScan(); });
+  $('clear').addEventListener('click', () => {
+    if (scanning) return;
+    scan = null; peak = null; scanPos = 0;
+    refresh();
+  });
+  $('recStd').addEventListener('click', recordStandard);
+  $('clearStd').addEventListener('click', () => { standards = []; refresh(); });
+
+  refresh();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
